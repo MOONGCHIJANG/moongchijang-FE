@@ -71,10 +71,17 @@ function FavoriteListContent() {
   const queryClient = useQueryClient();
   const sentinelRef = useRef<HTMLDivElement>(null);
   const [toastVisible, setToastVisible] = useState(false);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => () => clearTimeout(toastTimerRef.current), []);
 
   const showRemoveFailedToast = () => {
+    clearTimeout(toastTimerRef.current);
     setToastVisible(true);
-    setTimeout(() => setToastVisible(false), TOAST_DURATION_MS);
+    toastTimerRef.current = setTimeout(
+      () => setToastVisible(false),
+      TOAST_DURATION_MS,
+    );
   };
 
   const {
@@ -232,12 +239,17 @@ function FavoriteListContent() {
         </div>
         <Footer hasBottomSticky={false} />
       </div>
-      <div className="pointer-events-none fixed bottom-24 left-0 right-0 z-50 mx-auto flex max-w-110 justify-center px-4">
-        <ToastBlack
-          message={REMOVE_FAILED_MESSAGE}
-          isVisible={toastVisible}
-          icon="cuida:alert-outline"
-        />
+      <div
+        role="status"
+        className="pointer-events-none fixed bottom-24 left-0 right-0 z-50 mx-auto flex max-w-110 justify-center px-4"
+      >
+        {toastVisible && (
+          <ToastBlack
+            message={REMOVE_FAILED_MESSAGE}
+            isVisible
+            icon="cuida:alert-outline"
+          />
+        )}
       </div>
     </div>
   );

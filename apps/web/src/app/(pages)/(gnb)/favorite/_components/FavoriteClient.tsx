@@ -17,7 +17,10 @@ import Footer from '@/components/Footer';
 import { cn } from '@/lib/utils';
 import { useWishlistList } from '../_hooks/useWishlistList';
 import { useWishlistPlaceholder } from '../_hooks/useWishlistPlaceholder';
-import { useDeleteApiV1GroupBuysGroupBuyIdWishlist } from '@moongchijang/api-client/hooks/wishlist/wishlist';
+import {
+  getGetApiV1WishlistsQueryKey,
+  useDeleteApiV1GroupBuysGroupBuyIdWishlist,
+} from '@moongchijang/api-client/hooks/wishlist/wishlist';
 import {
   GetApiV1WishlistsFilter,
   GetApiV1WishlistsSort,
@@ -116,9 +119,11 @@ function FavoriteListContent() {
     isPending,
   } = useDeleteApiV1GroupBuysGroupBuyIdWishlist({
     mutation: {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ['/api/v1/wishlists'] });
-      },
+      // 목록을 다시 받아올 때까지 pending을 유지해, 해제된 카드가 잠깐 다시 눌리지 않게 함
+      onSuccess: () =>
+        queryClient.invalidateQueries({
+          queryKey: getGetApiV1WishlistsQueryKey(),
+        }),
     },
   });
 
@@ -178,7 +183,7 @@ function FavoriteListContent() {
                             onClick={() =>
                               removeWishlist({ groupBuyId: item.groupBuyId })
                             }
-                            disabled={isRemoving}
+                            disabled={isPending}
                             aria-label={`${item.productName} 찜 해제`}
                             className="relative z-1 -m-1 shrink-0 p-1"
                           >

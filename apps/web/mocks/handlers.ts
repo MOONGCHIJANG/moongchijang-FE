@@ -828,11 +828,56 @@ const overrideHandlers = [
     },
   ),
 
-  // ── 알림 (사장님용 픽스처) ─────────────────────────────────────────────
-  http.get('*/api/v1/notifications', async () => {
+  // ── 알림 (사장님 토큰이면 사장님용, 그 외에는 소비자용 픽스처) ───────────
+  http.get('*/api/v1/notifications', async ({ request }) => {
     await delay(300);
     const hoursAgo = (h: number) =>
       new Date(Date.now() - h * 3_600_000).toISOString();
+    const token = request.headers.get('Authorization')?.replace('Bearer ', '');
+    if (token !== MOCK_ACCOUNTS['seller@test.com'].accessToken) {
+      const category =
+        new URL(request.url).searchParams.get('category') ?? 'ALL';
+      const consumerItems = [
+        {
+          id: 101,
+          type: 'PICKUP',
+          title: '오늘 픽업일이에요! 시간 확인하세요',
+          body: '유기농 통밀 베이글 6개 세트 픽업 시간은 오늘 14:00~17:00, 홍대입구 베이커리에요.',
+          isRead: false,
+          occurredAt: hoursAgo(0),
+          triggerType: 'PICKUP_SAME_DAY_MORNING',
+          deeplinkType: 'PICKUP_GUIDE',
+          deeplinkParams: { participationId: '1' },
+          section: 'TODAY',
+          targetId: 1,
+        },
+        {
+          id: 105,
+          type: 'PICKUP',
+          title: '내일 픽업일이에요. 잊지 마세요!',
+          body: '유기농 통밀 베이글 6개 세트 픽업이 내일 14:00~17:00로 예정됐어요.',
+          isRead: true,
+          occurredAt: '2026-05-13T09:00:00+09:00',
+          triggerType: 'PICKUP_DAY_BEFORE_MORNING',
+          deeplinkType: 'PICKUP_GUIDE',
+          deeplinkParams: { participationId: '1' },
+          section: 'OLDER',
+          targetId: 1,
+        },
+      ];
+      return HttpResponse.json({
+        success: true,
+        data: {
+          items:
+            category === 'ALL'
+              ? consumerItems
+              : consumerItems.filter((item) => item.type === category),
+          nextCursor: null,
+          hasNext: false,
+        },
+        error: null,
+      });
+    }
     return HttpResponse.json({
       success: true,
       data: {

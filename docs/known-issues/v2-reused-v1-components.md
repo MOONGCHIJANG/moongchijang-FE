@@ -46,7 +46,7 @@ v2 GUI([Figma 2차 GUI](https://www.figma.com/design/aSmUN95u8N3JE2kCSYz7nN/%EC%
 
 | 컴포넌트                                  | 변경 내용                                                                                                                                                                                                                                                                             |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `favorite/_components/WishlistCard.tsx`   | 삭제. 공용 `components/FeedCard.tsx`로 대체 (MCJ-1662). 최소 수량은 찜 목록 API에 필드가 없어 개발 환경에서만 임시 값(`useWishlistPlaceholder`)으로 표시되고, 픽업 가능 시작일(명세 9.1.1)은 카드에 아직 없음. 지역은 API가 시/도(`regionLabel`)만 내려줘 Figma의 동 단위 표기와 다름 |
+| `favorite/_components/WishlistCard.tsx`   | 삭제. 공용 `components/FeedCard.tsx`로 대체 (MCJ-1662). 최소 수량은 찜 목록 API에 필드가 없어 개발 환경에서만 임시 값(`useWishlistPlaceholder`)으로 표시되고, 픽업 가능 시작일(명세 9.1.1)은 카드에 아직 없음(현재 API의 `pickupDate`는 v1 공구의 픽업일이라 쓰지 않음). 지역은 API가 시/도(`regionLabel`)만 내려줘 Figma의 동 단위 표기와 다름 |
 | `favorite/_components/FavoriteClient.tsx` | 2열 카드 그리드로 변경. 정렬 최신순 · 인기순 · 가격순(명세 9.1.2)은 찜 목록 API의 정렬 값이 `LATEST`·`DEADLINE`뿐이라 미구현이며, API가 지원할 때까지 정렬 UI를 노출하지 않음                                                                                                         |
 
 ## 입점 요청 `/request`

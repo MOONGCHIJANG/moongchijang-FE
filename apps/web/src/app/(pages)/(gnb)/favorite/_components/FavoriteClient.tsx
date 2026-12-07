@@ -170,6 +170,17 @@ function FavoriteListContent() {
                         isRemoving && 'opacity-50',
                       )}
                     >
+                      <Link
+                        href={`/item/${item.groupBuyId}`}
+                        aria-label={`${item.productName} 상세 보기`}
+                        onClick={() =>
+                          logEvent('wishlist_item_click', {
+                            item_id: item.groupBuyId,
+                            item_name: item.productName,
+                          })
+                        }
+                        className="absolute inset-0 z-1 rounded-xlarge"
+                      />
                       <FeedCard
                         storeName={item.storeName}
                         locationLabel={item.regionLabel}
@@ -185,7 +196,7 @@ function FavoriteListContent() {
                             }
                             disabled={isPending}
                             aria-label={`${item.productName} 찜 해제`}
-                            className="relative z-1 -m-1 shrink-0 p-1"
+                            className="relative z-2 -m-1 shrink-0 p-1"
                           >
                             <Icon
                               icon="solar:heart-bold"
@@ -194,17 +205,6 @@ function FavoriteListContent() {
                             />
                           </button>
                         }
-                      />
-                      <Link
-                        href={`/item/${item.groupBuyId}`}
-                        aria-label={`${item.productName} 상세 보기`}
-                        onClick={() =>
-                          logEvent('wishlist_item_click', {
-                            item_id: item.groupBuyId,
-                            item_name: item.productName,
-                          })
-                        }
-                        className="absolute inset-0 rounded-xlarge"
                       />
                     </li>
                   );

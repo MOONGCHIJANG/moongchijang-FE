@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -11,6 +11,7 @@ import { FeedCard } from '@/components/FeedCard';
 import { EmptyState } from '@/app/(pages)/(gnb)/feed/_components/EmptyState';
 import { FeedSkeleton, FeedSkeletonList } from '@/components/FeedSkeleton';
 import Footer from '@/components/Footer';
+import { ToastBlack } from '@/components/ToastBlack';
 import { cn } from '@/lib/utils';
 import { useWishlistList } from '../_hooks/useWishlistList';
 import { useWishlistPlaceholder } from '../_hooks/useWishlistPlaceholder';
@@ -63,9 +64,18 @@ export function FavoriteClient() {
   return <FavoriteListContent />;
 }
 
+const TOAST_DURATION_MS = 3_500;
+const REMOVE_FAILED_MESSAGE = '찜 해제에 실패했어요. 다시 시도해 주세요.';
+
 function FavoriteListContent() {
   const queryClient = useQueryClient();
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const [toastVisible, setToastVisible] = useState(false);
+
+  const showRemoveFailedToast = () => {
+    setToastVisible(true);
+    setTimeout(() => setToastVisible(false), TOAST_DURATION_MS);
+  };
 
   const {
     items,
@@ -117,10 +127,13 @@ function FavoriteListContent() {
   } = useDeleteApiV1GroupBuysGroupBuyIdWishlist({
     mutation: {
       // 목록을 다시 받아올 때까지 pending을 유지해, 해제된 카드가 잠깐 다시 눌리지 않게 함
-      onSuccess: () =>
-        queryClient.invalidateQueries({
+      onSuccess: (res) => {
+        if (res.status !== 200) showRemoveFailedToast();
+        return queryClient.invalidateQueries({
           queryKey: getGetApiV1WishlistsQueryKey(),
-        }),
+        });
+      },
+      onError: showRemoveFailedToast,
     },
   });
 
@@ -218,6 +231,13 @@ function FavoriteListContent() {
           <div ref={sentinelRef} className="h-1" />
         </div>
         <Footer hasBottomSticky={false} />
+      </div>
+      <div className="pointer-events-none fixed bottom-24 left-0 right-0 z-50 mx-auto flex max-w-110 justify-center px-4">
+        <ToastBlack
+          message={REMOVE_FAILED_MESSAGE}
+          isVisible={toastVisible}
+          icon="cuida:alert-outline"
+        />
       </div>
     </div>
   );

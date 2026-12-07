@@ -76,6 +76,8 @@ const NoticeClient = ({ initialData }: NoticeClientProps) => {
   const activeTab =
     FILTER_TABS.find((tab) => tab.id === activeTabId) ?? FILTER_TABS[0];
   const filter = activeTab.category;
+  // 임시 데이터만 보여 주는 탭은 목록 조회 상태(로딩·다음 페이지)를 따르지 않음
+  const isPlaceholderTab = Boolean(activeTab.v2Category);
 
   useEffect(() => {
     const unreadCount = initialData.items.filter((item) => !item.isRead).length;
@@ -92,9 +94,16 @@ const NoticeClient = ({ initialData }: NoticeClientProps) => {
   } = useNotificationList(filter);
   const { v2Notifications } = useNotificationPlaceholder();
 
-  const scrollStateRef = useRef({ hasNextPage, isFetchingNextPage });
+  const canFetchNextPage = hasNextPage && !isPlaceholderTab;
+  const scrollStateRef = useRef({
+    hasNextPage: canFetchNextPage,
+    isFetchingNextPage,
+  });
   useLayoutEffect(() => {
-    scrollStateRef.current = { hasNextPage, isFetchingNextPage };
+    scrollStateRef.current = {
+      hasNextPage: canFetchNextPage,
+      isFetchingNextPage,
+    };
   });
 
   useEffect(() => {
@@ -124,9 +133,10 @@ const NoticeClient = ({ initialData }: NoticeClientProps) => {
       : fetchedItems;
 
   const { today, yesterday, older } = groupBySection(displayItems);
-  const isEmpty = displayItems.length === 0 && !isLoading;
+  const isEmpty = displayItems.length === 0 && (isPlaceholderTab || !isLoading);
 
-  const showSkeleton = isLoading || (isFetching && !isFetchingNextPage);
+  const showSkeleton =
+    !isPlaceholderTab && (isLoading || (isFetching && !isFetchingNextPage));
 
   const SECTIONS = [
     { label: '오늘', items: today },
@@ -202,7 +212,9 @@ const NoticeClient = ({ initialData }: NoticeClientProps) => {
           </div>
         )}
         <div ref={sentinelRef} className="h-1" />
-        {isFetchingNextPage && <NoticeSkeleton count={3} />}
+        {!isPlaceholderTab && isFetchingNextPage && (
+          <NoticeSkeleton count={3} />
+        )}
       </div>
     </div>
   );

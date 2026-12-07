@@ -91,11 +91,11 @@ function FavoriteListContent() {
 
   const hasFiredRef = useRef(false);
   useEffect(() => {
-    if (!isLoading && !hasFiredRef.current) {
+    if (!isLoading && !isError && !hasFiredRef.current) {
       logEvent('wishlist_view', { item_count: totalElements });
       hasFiredRef.current = true;
     }
-  }, [isLoading, totalElements]);
+  }, [isLoading, isError, totalElements]);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;

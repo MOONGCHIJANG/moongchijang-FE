@@ -5,11 +5,18 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
+import { Icon } from '@iconify/react';
 import Header from '@/components/Header';
+import { FeedCard } from '@/components/FeedCard';
 import { EmptyState } from '@/app/(pages)/(gnb)/feed/_components/EmptyState';
+import {
+  FeedSkeleton,
+  FeedSkeletonList,
+} from '@/app/(pages)/(gnb)/feed/_components/FeedSkeleton';
 import Footer from '@/components/Footer';
-import { WishlistCard } from './WishlistCard';
+import { cn } from '@/lib/utils';
 import { useWishlistList } from '../_hooks/useWishlistList';
+import { useWishlistPlaceholder } from '../_hooks/useWishlistPlaceholder';
 import { useDeleteApiV1GroupBuysGroupBuyIdWishlist } from '@moongchijang/api-client/hooks/wishlist/wishlist';
 import {
   GetApiV1WishlistsFilter,
@@ -17,18 +24,6 @@ import {
 } from '@moongchijang/api-client/generated/api.schemas';
 import { logEvent } from '@/lib/analytics';
 import { useAuthStore } from '@moongchijang/api-client/authStore';
-
-const WishlistSkeleton = () => (
-  <div className="flex gap-3 px-4 py-3 bg-bg-white border-b border-border-default">
-    <div className="w-[109px] h-[109px] rounded-xl animate-pulse bg-gray-200 shrink-0" />
-    <div className="flex flex-1 flex-col justify-between py-0.5">
-      <div className="h-3.5 w-28 rounded animate-pulse bg-gray-200" />
-      <div className="h-[26px] w-36 rounded animate-pulse bg-gray-200" />
-      <div className="h-[26px] w-24 rounded animate-pulse bg-gray-200" />
-      <div className="h-1.5 rounded-full animate-pulse bg-gray-200" />
-    </div>
-  </div>
-);
 
 export function FavoriteClient() {
   const { isLoggedIn, isInitialized } = useAuthStore();
@@ -75,6 +70,7 @@ function FavoriteListContent() {
   const {
     items,
     isLoading,
+    isError,
     totalElements,
     fetchNextPage,
     hasNextPage,
@@ -83,6 +79,7 @@ function FavoriteListContent() {
     GetApiV1WishlistsFilter.ALL,
     GetApiV1WishlistsSort.LATEST,
   );
+  const { wishlistCardExtra } = useWishlistPlaceholder();
 
   const scrollStateRef = useRef({ hasNextPage, isFetchingNextPage });
   useLayoutEffect(() => {
@@ -133,10 +130,14 @@ function FavoriteListContent() {
         <div className="flex-1">
           {/* 목록 */}
           {isLoading ? (
-            <div className="bg-bg-white overflow-hidden">
-              {Array.from({ length: 4 }, (_, i) => (
-                <WishlistSkeleton key={i} />
-              ))}
+            <div className="px-4 pt-10 pb-5">
+              <FeedSkeletonList />
+            </div>
+          ) : isError && items.length === 0 ? (
+            <div className="flex justify-center pt-30 pb-30">
+              <span className="heading-md-semibold text-text-basic">
+                찜 목록을 불러오지 못했어요
+              </span>
             </div>
           ) : items.length === 0 ? (
             <EmptyState
@@ -144,37 +145,75 @@ function FavoriteListContent() {
               description={'마음에 드는 공구를 찜해보세요!'}
             />
           ) : (
-            <div className="bg-bg-white overflow-hidden pb-5">
-              {items.map((item) => (
-                <Link
-                  key={item.groupBuyId}
-                  href={`/item/${item.groupBuyId}`}
-                  onClick={() =>
-                    logEvent('wishlist_item_click', {
-                      item_id: item.groupBuyId,
-                      item_name: item.productName,
-                    })
-                  }
-                >
-                  <WishlistCard
-                    {...item}
-                    isRemoving={
-                      isPending && removingVars?.groupBuyId === item.groupBuyId
-                    }
-                    onRemove={() =>
-                      removeWishlist({ groupBuyId: item.groupBuyId })
-                    }
-                  />
-                </Link>
-              ))}
-            </div>
+            <>
+              <div className="px-4 py-2">
+                <span className="caption-sm-medium text-text-tertiary">
+                  전체 {totalElements}개
+                </span>
+              </div>
+              <ul className="grid grid-cols-2 gap-x-3.5 gap-y-4 px-4 pt-1.5 pb-5">
+                {items.map((item) => {
+                  const isRemoving =
+                    isPending && removingVars?.groupBuyId === item.groupBuyId;
+
+                  return (
+                    // 링크를 카드 위에 겹치고 하트만 그 위로 올려, 링크 안에 버튼이 들어가지 않게 함
+                    <li
+                      key={item.groupBuyId}
+                      className={cn(
+                        'relative isolate transition-opacity',
+                        isRemoving && 'opacity-50',
+                      )}
+                    >
+                      <FeedCard
+                        storeName={item.storeName}
+                        locationLabel={item.regionLabel}
+                        productName={item.productName}
+                        price={item.price}
+                        thumbnailUrl={item.thumbnailUrl}
+                        {...wishlistCardExtra}
+                        action={
+                          <button
+                            type="button"
+                            onClick={() =>
+                              removeWishlist({ groupBuyId: item.groupBuyId })
+                            }
+                            disabled={isRemoving}
+                            aria-label={`${item.productName} 찜 해제`}
+                            className="relative z-1 -m-1 shrink-0 p-1"
+                          >
+                            <Icon
+                              icon="solar:heart-bold"
+                              aria-hidden
+                              className="size-6 text-icon-primary"
+                            />
+                          </button>
+                        }
+                      />
+                      <Link
+                        href={`/item/${item.groupBuyId}`}
+                        aria-label={`${item.productName} 상세 보기`}
+                        onClick={() =>
+                          logEvent('wishlist_item_click', {
+                            item_id: item.groupBuyId,
+                            item_name: item.productName,
+                          })
+                        }
+                        className="absolute inset-0 rounded-xlarge"
+                      />
+                    </li>
+                  );
+                })}
+                {isFetchingNextPage &&
+                  Array.from({ length: 2 }, (_, i) => (
+                    <li key={`skeleton-${i}`}>
+                      <FeedSkeleton />
+                    </li>
+                  ))}
+              </ul>
+            </>
           )}
           <div ref={sentinelRef} className="h-1" />
-          {isFetchingNextPage && (
-            <div className="bg-bg-white">
-              <WishlistSkeleton />
-            </div>
-          )}
         </div>
         <Footer hasBottomSticky={false} />
       </div>

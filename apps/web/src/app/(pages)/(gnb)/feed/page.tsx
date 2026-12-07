@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { FeedClient } from './_components/FeedClient';
-import { FeedSkeletonList } from './_components/FeedSkeleton';
+import { FeedSkeletonList } from '@/components/FeedSkeleton';
 
 export default function FeedPage() {
   return (

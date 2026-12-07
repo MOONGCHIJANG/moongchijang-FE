@@ -5,34 +5,63 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { logEvent } from '@/lib/analytics';
 import {
   GetApiV1NotificationsCategory,
-  NotificationItemResponse,
   NotificationListResponse,
   NotificationSection,
 } from '@moongchijang/api-client/generated/api.schemas';
 import Header from '@/components/Header';
 import { useRouter } from 'next/navigation';
-import { Chip } from '@/components/Chip';
 import Image from 'next/image';
+import { cn } from '@/lib/utils';
 import NoticeItem from './NoticeItem';
 import NoticeSkeleton from './NoticeSkeleton';
 import { useNotificationList } from '../_hooks/useNotificationList';
+import {
+  useNotificationPlaceholder,
+  type NotificationItem,
+  type NotificationV2Category,
+} from '../_hooks/useNotificationPlaceholder';
 
 type NoticeClientProps = {
   initialData: NotificationListResponse;
 };
 
-type NotificationsCategory =
-  (typeof GetApiV1NotificationsCategory)[keyof typeof GetApiV1NotificationsCategory];
+type FilterTab = {
+  id: string;
+  label: string;
+  category: GetApiV1NotificationsCategory;
+  v2Category?: NotificationV2Category;
+};
 
-const FILTER_TABS: { label: string; value: GetApiV1NotificationsCategory }[] = [
-  { label: '전체', value: GetApiV1NotificationsCategory.ALL },
-  { label: '픽업', value: GetApiV1NotificationsCategory.PICKUP },
-  { label: '공구 참여', value: GetApiV1NotificationsCategory.APPLY },
-  { label: '공구 신청', value: GetApiV1NotificationsCategory.REQUEST },
-  { label: '찜', value: GetApiV1NotificationsCategory.WISH },
+const isDev = process.env.NODE_ENV !== 'production';
+
+// 함께 사기·정산은 알림 API에 분류가 없어 운영에는 노출하지 않음
+const FILTER_TABS: FilterTab[] = [
+  { id: 'all', label: '전체', category: GetApiV1NotificationsCategory.ALL },
+  ...(isDev
+    ? ([
+        {
+          id: 'together',
+          label: '함께 사기',
+          category: GetApiV1NotificationsCategory.ALL,
+          v2Category: 'TOGETHER',
+        },
+        {
+          id: 'settlement',
+          label: '정산',
+          category: GetApiV1NotificationsCategory.ALL,
+          v2Category: 'SETTLEMENT',
+        },
+      ] satisfies FilterTab[])
+    : []),
+  {
+    id: 'pickup',
+    label: '픽업',
+    category: GetApiV1NotificationsCategory.PICKUP,
+  },
+  { id: 'wish', label: '찜', category: GetApiV1NotificationsCategory.WISH },
 ];
 
-function groupBySection(items: NotificationItemResponse[]) {
+function groupBySection(items: NotificationItem[]) {
   return {
     today: items.filter((i) => i.section === NotificationSection.TODAY),
     yesterday: items.filter((i) => i.section === NotificationSection.YESTERDAY),
@@ -43,9 +72,10 @@ function groupBySection(items: NotificationItemResponse[]) {
 const NoticeClient = ({ initialData }: NoticeClientProps) => {
   const router = useRouter();
   const sentinelRef = useRef<HTMLDivElement>(null);
-  const [filter, setFilter] = useState<NotificationsCategory>(
-    GetApiV1NotificationsCategory.ALL,
-  );
+  const [activeTabId, setActiveTabId] = useState(FILTER_TABS[0].id);
+  const activeTab =
+    FILTER_TABS.find((tab) => tab.id === activeTabId) ?? FILTER_TABS[0];
+  const filter = activeTab.category;
 
   useEffect(() => {
     const unreadCount = initialData.items.filter((item) => !item.isRead).length;
@@ -60,6 +90,7 @@ const NoticeClient = ({ initialData }: NoticeClientProps) => {
     hasNextPage,
     isFetchingNextPage,
   } = useNotificationList(filter);
+  const { v2Notifications } = useNotificationPlaceholder();
 
   const scrollStateRef = useRef({ hasNextPage, isFetchingNextPage });
   useLayoutEffect(() => {
@@ -82,10 +113,15 @@ const NoticeClient = ({ initialData }: NoticeClientProps) => {
     return () => observer.disconnect();
   }, [fetchNextPage]);
 
-  const displayItems =
+  const fetchedItems =
     filter === GetApiV1NotificationsCategory.ALL && isLoading
       ? initialData.items
       : items;
+  const displayItems: NotificationItem[] = activeTab.v2Category
+    ? v2Notifications.filter((item) => item.v2Category === activeTab.v2Category)
+    : activeTab.id === 'all'
+      ? [...fetchedItems, ...v2Notifications]
+      : fetchedItems;
 
   const { today, yesterday, older } = groupBySection(displayItems);
   const isEmpty = displayItems.length === 0 && !isLoading;
@@ -99,63 +135,75 @@ const NoticeClient = ({ initialData }: NoticeClientProps) => {
   ] as const;
 
   return (
-    <div>
+    <div className="flex flex-col gap-g4 bg-bg-white-muted">
       <Header text="알림" onBack={() => router.push('/feed')} />
-      <div className="flex gap-g3 px-p6 py-p3">
-        {FILTER_TABS.map(({ label, value }) => (
-          <Chip
-            key={value}
-            label={label}
-            active={filter === value}
-            onClick={() => setFilter(value)}
-          />
-        ))}
-      </div>
-      {showSkeleton ? (
-        <NoticeSkeleton />
-      ) : isEmpty ? (
-        <div className="px-7 flex flex-col gap-g9 items-center w-full pt-30">
-          <div className="flex flex-col gap-3.25 items-center">
-            <Image
-              src="/images/group-buy-request-complete.svg"
-              alt="알림 없음"
-              width={110}
-              height={72.5}
-            />
-            <div className="flex flex-col gap-g3 items-center">
-              <p className="text-center heading-md-bold">아직 알림이 없어요</p>
-              <p className="whitespace-pre-line text-center body-md-semibold text-[#757575]">
-                {`공구를 찜하거나 신청하면\n픽업 일정을 알려드려요.`}
-              </p>
-            </div>
-          </div>
-          <Button fullWidth onClick={() => router.push('/feed')}>
-            공구 둘러보기
-          </Button>
+      <div className="bg-surface-white">
+        <div className="flex items-end gap-g5 overflow-x-auto scrollbar-hide px-g7 pt-g3">
+          {FILTER_TABS.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={activeTabId === id}
+              onClick={() => setActiveTabId(id)}
+              className={cn(
+                'shrink-0 border-b px-p4 py-g3 body-md-semibold',
+                activeTabId === id
+                  ? 'border-text-basic text-text-basic'
+                  : 'border-transparent text-text-subtle-inverse',
+              )}
+            >
+              {label}
+            </button>
+          ))}
         </div>
-      ) : (
-        <div className="flex flex-col bg-bg-white-muted gap-g5">
-          {SECTIONS.filter(({ items }) => items.length > 0).map(
-            ({ label, items }) => (
-              <div
-                key={label}
-                className="flex flex-col gap-1.25 pt-p5 bg-surface-white"
-              >
-                <p className="px-p6 caption-sm-regular text-text-subtle-inverse">
-                  {label}
+        {showSkeleton ? (
+          <NoticeSkeleton />
+        ) : isEmpty ? (
+          <div className="px-7 flex flex-col gap-g9 items-center w-full pt-30">
+            <div className="flex flex-col gap-3.25 items-center">
+              <Image
+                src="/images/group-buy-request-complete.svg"
+                alt="알림 없음"
+                width={110}
+                height={72.5}
+              />
+              <div className="flex flex-col gap-g3 items-center">
+                <p className="text-center heading-md-bold">
+                  아직 알림이 없어요
                 </p>
-                <div>
-                  {items.map((item) => (
-                    <NoticeItem key={item.id} item={item} />
-                  ))}
-                </div>
+                <p className="whitespace-pre-line text-center body-md-semibold text-[#757575]">
+                  {`공구를 찜하거나 신청하면\n픽업 일정을 알려드려요.`}
+                </p>
               </div>
-            ),
-          )}
-        </div>
-      )}
-      <div ref={sentinelRef} className="h-1" />
-      {isFetchingNextPage && <NoticeSkeleton count={3} />}
+            </div>
+            <Button fullWidth onClick={() => router.push('/feed')}>
+              공구 둘러보기
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-col bg-bg-white-muted gap-g5">
+            {SECTIONS.filter(({ items }) => items.length > 0).map(
+              ({ label, items }) => (
+                <div
+                  key={label}
+                  className="flex flex-col gap-1.25 pt-p5 bg-surface-white"
+                >
+                  <p className="px-p6 caption-sm-regular text-text-subtle-inverse">
+                    {label}
+                  </p>
+                  <div>
+                    {items.map((item) => (
+                      <NoticeItem key={item.id} item={item} />
+                    ))}
+                  </div>
+                </div>
+              ),
+            )}
+          </div>
+        )}
+        <div ref={sentinelRef} className="h-1" />
+        {isFetchingNextPage && <NoticeSkeleton count={3} />}
+      </div>
     </div>
   );
 };

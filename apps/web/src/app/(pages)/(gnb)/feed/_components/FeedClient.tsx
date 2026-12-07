@@ -15,7 +15,7 @@ import { FeedTopBar } from './FeedTopBar';
 import { SearchBar } from './SearchBar';
 import { FilterBar, FilterId, FILTERS } from './FilterBar';
 import { FeedCard } from '@/components/FeedCard';
-import { FeedSkeletonList } from './FeedSkeleton';
+import { FeedSkeletonList } from '@/components/FeedSkeleton';
 import { LocationBottomSheet } from './LocationBottomSheet';
 import { SearchOverlay } from './SearchOverlay';
 import { EmptyState } from './EmptyState';

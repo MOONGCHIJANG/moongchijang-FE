@@ -9,10 +9,7 @@ import { Icon } from '@iconify/react';
 import Header from '@/components/Header';
 import { FeedCard } from '@/components/FeedCard';
 import { EmptyState } from '@/app/(pages)/(gnb)/feed/_components/EmptyState';
-import {
-  FeedSkeleton,
-  FeedSkeletonList,
-} from '@/app/(pages)/(gnb)/feed/_components/FeedSkeleton';
+import { FeedSkeleton, FeedSkeletonList } from '@/components/FeedSkeleton';
 import Footer from '@/components/Footer';
 import { cn } from '@/lib/utils';
 import { useWishlistList } from '../_hooks/useWishlistList';

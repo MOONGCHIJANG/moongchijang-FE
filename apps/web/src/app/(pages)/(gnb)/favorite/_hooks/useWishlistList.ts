@@ -39,11 +39,17 @@ export function useWishlistList(
     isFetchingNextPage,
   } = useInfiniteQuery({
     queryKey: getGetApiV1WishlistsQueryKey(baseParams),
-    queryFn: ({ pageParam, signal }) =>
-      getApiV1Wishlists(
+    // customFetch는 오류 응답에서 throw하지 않으므로, 실패가 빈 목록으로 보이지 않게 직접 throw
+    queryFn: async ({ pageParam, signal }) => {
+      const res = await getApiV1Wishlists(
         { ...baseParams, page: pageParam as number },
         { signal },
-      ),
+      );
+      if (res.status !== 200) {
+        throw new Error(`찜 목록 조회 실패 (status ${res.status})`);
+      }
+      return res;
+    },
     initialPageParam: 0,
     getNextPageParam: (lastPage) => {
       const d = lastPage?.data?.data;

@@ -6,20 +6,29 @@ import type {
   ApiResponseInProgressParticipationPage,
   ApiResponseMypageGroupBuyRequestList,
   ApiResponseMypageParticipationList,
+  ApiResponseOrganizerRefundPage,
   ApiResponsePickupWaitingParticipationPage,
   ApiResponseRefundList,
   ApiResponseTabCounts,
+  ApiResponseTogetherBuyMyPage,
+  ApiResponseTogetherBuyMyPageSummary,
+  ApiResponseTogetherBuyReportPage,
   BadRequestResponse,
+  GetApiV1UsersMeOrganizerRefundsParams,
   GetApiV1UsersMeParticipationsInProgressParams,
   GetApiV1UsersMeParticipationsParams,
   GetApiV1UsersMeParticipationsPickupWaitingParams,
+  GetApiV1UsersMeReportsParams,
+  GetApiV1UsersMeTogetherBuysParams,
   UnauthorizedResponse
 } from '../api.schemas';
 
 import { customFetch } from '../../custom-fetch';
 
 /**
- * @summary 내 참여 내역 상태별 조회
+ * v2에서는 `GET /api/v1/users/me/together-buys`를 사용한다.
+ * @deprecated
+ * @summary 내 참여 내역 상태별 조회 (v1 레거시)
  */
 export type getApiV1UsersMeParticipationsResponse200 = {
   data: ApiResponseMypageParticipationList
@@ -68,8 +77,9 @@ export const getApiV1UsersMeParticipations = async (params: GetApiV1UsersMeParti
 
 
 /**
- * 페이지네이션 기반으로 진행 중 탭 카드를 조회한다. 정렬 기준은 참여일시(participatedAt) 내림차순이다.
- * @summary 진행 중 탭 참여 공구 목록 조회
+ * v2에서는 모집·결제·정산을 하나의 `IN_PROGRESS` 구간으로 보는 `GET /api/v1/users/me/together-buys`를 사용한다.
+ * @deprecated
+ * @summary 진행 중 탭 참여 공구 목록 조회 (v1 레거시)
  */
 export type getApiV1UsersMeParticipationsInProgressResponse200 = {
   data: ApiResponseInProgressParticipationPage
@@ -118,8 +128,9 @@ export const getApiV1UsersMeParticipationsInProgress = async (params?: GetApiV1U
 
 
 /**
- * 페이지네이션 기반으로 픽업 대기 탭 카드를 조회한다. 정렬 기준은 참여일시(participatedAt) 내림차순이다.
- * @summary 픽업 대기 탭 참여 완료 공구 이력 조회
+ * v2에서는 `PICKUP` 구간의 `GET /api/v1/users/me/together-buys`를 사용한다.
+ * @deprecated
+ * @summary 픽업 대기 탭 참여 완료 공구 이력 조회 (v1 레거시)
  */
 export type getApiV1UsersMeParticipationsPickupWaitingResponse200 = {
   data: ApiResponsePickupWaitingParticipationPage
@@ -203,8 +214,9 @@ export const getApiV1UsersMeGroupBuyRequests = async ( options?: RequestInit): P
 
 
 /**
- * 진행 중 · 픽업 대기 · 픽업 완료 · 환불/취소 · 개설요청 건수를 반환한다 (탭 칩 괄호 숫자용).
- * @summary 마이페이지 탭별 건수 조회
+ * v2에서는 `GET /api/v1/users/me/together-buys/summary`를 사용한다.
+ * @deprecated
+ * @summary 마이페이지 탭별 건수 조회 (v1 레거시)
  */
 export type getApiV1UsersMeTabsCountsResponse200 = {
   data: ApiResponseTabCounts
@@ -239,8 +251,9 @@ export const getApiV1UsersMeTabsCounts = async ( options?: RequestInit): Promise
 
 
 /**
- * 진행 중 · 픽업 대기 · 픽업 완료 · 환불/취소 · 개설요청 건수를 반환한다.
- * @summary 마이페이지 탭별 건수 조회
+ * v2에서는 `GET /api/v1/users/me/together-buys/summary`를 사용한다.
+ * @deprecated
+ * @summary 마이페이지 탭별 건수 조회 (v1 레거시)
  */
 export type getApiV1MypageSummaryResponse200 = {
   data: ApiResponseTabCounts
@@ -275,7 +288,9 @@ export const getApiV1MypageSummary = async ( options?: RequestInit): Promise<get
 
 
 /**
- * @summary 내 환불 내역 조회
+ * v2에서는 총대 예외 환불만 `GET /api/v1/users/me/organizer-refunds`로 제공한다.
+ * @deprecated
+ * @summary 내 환불 내역 조회 (v1 레거시)
  */
 export type getApiV1MypageRefundsResponse200 = {
   data: ApiResponseRefundList
@@ -310,8 +325,9 @@ export const getApiV1MypageRefunds = async ( options?: RequestInit): Promise<get
 
 
 /**
- * /api/v1/mypage/refunds 와 동일한 응답을 반환한다. 신규 클라이언트는 본 경로를 사용한다.
- * @summary 내 환불 내역 조회 (마이페이지 alias)
+ * v2에서는 총대 예외 환불만 `GET /api/v1/users/me/organizer-refunds`로 제공한다.
+ * @deprecated
+ * @summary 내 환불 내역 조회 (v1 레거시 alias)
  */
 export type getApiV1UsersMeRefundsResponse200 = {
   data: ApiResponseRefundList
@@ -371,6 +387,179 @@ export const getGetApiV1MypageGroupBuyRequestsUrl = () => {
 export const getApiV1MypageGroupBuyRequests = async ( options?: RequestInit): Promise<getApiV1MypageGroupBuyRequestsResponse> => {
 
   return customFetch<getApiV1MypageGroupBuyRequestsResponse>(getGetApiV1MypageGroupBuyRequestsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+/**
+ * v2 마이페이지의 함께 사기 탭을 위한 목록이다. 구간은 `IN_PROGRESS`(모집·결제·정산), `PICKUP`, `COMPLETED_OR_CANCELLED` 세 가지다.
+카드에는 상품·매장·픽업일시·내 수량·내 금액·방 상태·확약 상태·다음 행동을 포함한다.
+
+ * @summary 내 함께 사기 방 목록 조회
+ */
+export type getApiV1UsersMeTogetherBuysResponse200 = {
+  data: ApiResponseTogetherBuyMyPage
+  status: 200
+}
+
+export type getApiV1UsersMeTogetherBuysResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type getApiV1UsersMeTogetherBuysResponseSuccess = (getApiV1UsersMeTogetherBuysResponse200) & {
+  headers: Headers;
+};
+export type getApiV1UsersMeTogetherBuysResponseError = (getApiV1UsersMeTogetherBuysResponse400) & {
+  headers: Headers;
+};
+
+export type getApiV1UsersMeTogetherBuysResponse = (getApiV1UsersMeTogetherBuysResponseSuccess | getApiV1UsersMeTogetherBuysResponseError)
+
+export const getGetApiV1UsersMeTogetherBuysUrl = (params: GetApiV1UsersMeTogetherBuysParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/users/me/together-buys?${stringifiedParams}` : `/api/v1/users/me/together-buys`
+}
+
+export const getApiV1UsersMeTogetherBuys = async (params: GetApiV1UsersMeTogetherBuysParams, options?: RequestInit): Promise<getApiV1UsersMeTogetherBuysResponse> => {
+
+  return customFetch<getApiV1UsersMeTogetherBuysResponse>(getGetApiV1UsersMeTogetherBuysUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+/**
+ * @summary 내 함께 사기 탭별 건수 조회
+ */
+export type getApiV1UsersMeTogetherBuysSummaryResponse200 = {
+  data: ApiResponseTogetherBuyMyPageSummary
+  status: 200
+}
+
+export type getApiV1UsersMeTogetherBuysSummaryResponseSuccess = (getApiV1UsersMeTogetherBuysSummaryResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getApiV1UsersMeTogetherBuysSummaryResponse = (getApiV1UsersMeTogetherBuysSummaryResponseSuccess)
+
+export const getGetApiV1UsersMeTogetherBuysSummaryUrl = () => {
+
+
+
+
+  return `/api/v1/users/me/together-buys/summary`
+}
+
+export const getApiV1UsersMeTogetherBuysSummary = async ( options?: RequestInit): Promise<getApiV1UsersMeTogetherBuysSummaryResponse> => {
+
+  return customFetch<getApiV1UsersMeTogetherBuysSummaryResponse>(getGetApiV1UsersMeTogetherBuysSummaryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+/**
+ * CS 티켓 중 함께 사기 신고 유형만 반환한다. 신고 횟수는 본인에게만 노출한다.
+ * @summary 내 함께 사기 신고 내역 조회
+ */
+export type getApiV1UsersMeReportsResponse200 = {
+  data: ApiResponseTogetherBuyReportPage
+  status: 200
+}
+
+export type getApiV1UsersMeReportsResponseSuccess = (getApiV1UsersMeReportsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getApiV1UsersMeReportsResponse = (getApiV1UsersMeReportsResponseSuccess)
+
+export const getGetApiV1UsersMeReportsUrl = (params?: GetApiV1UsersMeReportsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/users/me/reports?${stringifiedParams}` : `/api/v1/users/me/reports`
+}
+
+export const getApiV1UsersMeReports = async (params?: GetApiV1UsersMeReportsParams, options?: RequestInit): Promise<getApiV1UsersMeReportsResponse> => {
+
+  return customFetch<getApiV1UsersMeReportsResponse>(getGetApiV1UsersMeReportsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+/**
+ * 매장 귀책으로 발생한 총대 결제 건의 예외 환불 내역만 반환한다. 참여자 개인 환불 내역은 v2에서 제공하지 않는다.
+ * @summary 총대 예외 환불 내역 조회
+ */
+export type getApiV1UsersMeOrganizerRefundsResponse200 = {
+  data: ApiResponseOrganizerRefundPage
+  status: 200
+}
+
+export type getApiV1UsersMeOrganizerRefundsResponseSuccess = (getApiV1UsersMeOrganizerRefundsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getApiV1UsersMeOrganizerRefundsResponse = (getApiV1UsersMeOrganizerRefundsResponseSuccess)
+
+export const getGetApiV1UsersMeOrganizerRefundsUrl = (params?: GetApiV1UsersMeOrganizerRefundsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/users/me/organizer-refunds?${stringifiedParams}` : `/api/v1/users/me/organizer-refunds`
+}
+
+export const getApiV1UsersMeOrganizerRefunds = async (params?: GetApiV1UsersMeOrganizerRefundsParams, options?: RequestInit): Promise<getApiV1UsersMeOrganizerRefundsResponse> => {
+
+  return customFetch<getApiV1UsersMeOrganizerRefundsResponse>(getGetApiV1UsersMeOrganizerRefundsUrl(params),
   {
     ...options,
     method: 'GET'

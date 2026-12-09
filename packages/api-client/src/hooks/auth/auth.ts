@@ -666,6 +666,7 @@ export const usePatchApiV1UsersMeRole = <TError = BadRequestResponse | Unauthori
     }
     /**
  * 소비자/사장님 탈퇴 가능 상태와 권장 탈퇴 화면 정보를 조회한다.
+v2 소비자는 총대 또는 참여자로서 진행 중인 함께 사기 방, 결제 완료 후 픽업 전 방, 미정산 송금이 하나라도 있으면 탈퇴할 수 없다.
 이 응답은 진입/라우팅 가이드 용도이며, 실제 탈퇴 실행 시점에는 최종 검증이 다시 수행된다.
 
  * @summary 탈퇴 진입 컨텍스트 조회

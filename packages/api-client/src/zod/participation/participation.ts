@@ -5,109 +5,6 @@
 import * as zod from 'zod';
 
 /**
- * @summary 참여하기 화면 결제 정보 조회
- */
-export const GetApiV1GroupBuysGroupBuyIdCheckoutParams = zod.object({
-  groupBuyId: zod.number(),
-});
-
-export const GetApiV1GroupBuysGroupBuyIdCheckoutQueryParams = zod.object({
-  quantity: zod.number().min(1).describe('참여 수량'),
-});
-
-export const GetApiV1GroupBuysGroupBuyIdCheckoutResponse = zod.object({
-  success: zod.boolean(),
-  data: zod.object({
-    groupBuyId: zod.number(),
-    storeName: zod.string(),
-    productName: zod.string(),
-    thumbnailUrl: zod.string().nullable(),
-    pickupDate: zod.iso.date(),
-    pickupTimeStart: zod.string(),
-    pickupTimeEnd: zod.string(),
-    unitPrice: zod.number(),
-    quantity: zod.number(),
-    productAmount: zod.number(),
-    feeAmount: zod.number(),
-    totalAmount: zod.number(),
-    remainingQuantity: zod.number(),
-  }),
-  error: zod.unknown().nullable(),
-});
-
-/**
- * @summary PortOne 결제 주문 생성
- */
-export const PostApiV1GroupBuysGroupBuyIdPaymentOrdersParams = zod.object({
-  groupBuyId: zod.number(),
-});
-
-export const PostApiV1GroupBuysGroupBuyIdPaymentOrdersBody = zod.object({
-  quantity: zod.number().min(1),
-  agreedNoCancelAfterGoal: zod.boolean().describe('달성 후 취소 불가 동의'),
-  agreedRefundBeforeGoal: zod
-    .boolean()
-    .describe('달성 전 이탈 시 전액 환불 동의'),
-  agreedNoRefundAfterNoShow: zod.boolean().describe('미수령 환불 불가 동의'),
-  agreedNoWithdrawal: zod.boolean().describe('청약철회 불가 동의'),
-});
-
-export const PostApiV1GroupBuysGroupBuyIdPaymentOrdersResponse = zod.object({
-  success: zod.boolean(),
-  data: zod.object({
-    paymentId: zod
-      .string()
-      .describe('PortOne SDK requestPayment에 전달할 paymentId'),
-    storeId: zod.string(),
-    channelKey: zod.string(),
-    orderName: zod.string(),
-    amount: zod.number(),
-    customerName: zod.string().nullable(),
-    customerPhoneNumber: zod
-      .string()
-      .nullable()
-      .describe('KG이니시스 customer.phoneNumber 전달용 구매자 연락처'),
-    customerEmail: zod
-      .string()
-      .nullable()
-      .describe('KG이니시스 customer.email 전달용 구매자 이메일'),
-  }),
-  error: zod.unknown().nullable(),
-});
-
-/**
- * @summary PortOne 결제 완료 서버 검증
- */
-export const PostApiV1PaymentsPortoneCompleteBody = zod
-  .object({
-    paymentId: zod
-      .string()
-      .describe('서버가 결제 주문 생성 시 반환한 PortOne paymentId'),
-    amount: zod
-      .number()
-      .describe('결제 요청 금액 — 서버 저장값과 불일치 시 위변조로 처리'),
-  })
-  .describe(
-    '포트원 v2 + 토스페이먼츠 결제 성공 후 서버 검증 요청.\n클라이언트가 PortOne.requestPayment() 완료 시 반환된 paymentId를 전달한다.\n서버는 포트원 API(GET \/payments\/{paymentId})로 위변조 검증 후 확정 처리한다.\n',
-  );
-
-export const PostApiV1PaymentsPortoneCompleteResponse = zod.object({
-  success: zod.boolean(),
-  data: zod.object({
-    paymentId: zod.string(),
-    participationId: zod.number(),
-    participationStatus: zod.enum(['PAID_WAITING_GOAL', 'CONFIRMED']),
-    displayStatus: zod.string(),
-    amount: zod.number(),
-    method: zod.string().nullish(),
-    approvedAt: zod.iso
-      .datetime({ offset: true })
-      .describe("UTC 기준 결제 승인 시각. 응답 형식은 `yyyy-MM-dd'T'HH:mm:ss`"),
-  }),
-  error: zod.unknown().nullable(),
-});
-
-/**
  * 웹훅 signature를 검증한 뒤, 본문만 신뢰하지 않고 서버에서 PortOne 결제 단건 조회 후 상태를 동기화한다. signature 검증이 활성화된 환경에서는 PORTONE_WEBHOOK_SECRET과 웹훅 헤더가 필요하다.
  * @summary PortOne 결제 웹훅 수신
  */
@@ -147,8 +44,9 @@ export const PostApiV1PaymentsPortoneWebhookResponse = zod.object({
 });
 
 /**
- * 공구 달성 전에만 취소 가능하며 결제 금액이 자동 환불된다.
- * @summary 참여 취소 (달성 전 이탈)
+ * v2에서는 참여자별 결제·자동 환불이 없어졌으므로 `DELETE /api/v1/group-buys/{groupBuyId}/participation`을 사용한다.
+ * @deprecated
+ * @summary 참여 취소 (v1 레거시)
  */
 export const PostApiV1ParticipationsParticipationIdCancelParams = zod.object({
   participationId: zod.number(),
@@ -184,6 +82,149 @@ export const PostApiV1ParticipationsParticipationIdCancelResponse = zod.object({
     refundedAt: zod.iso
       .datetime({ offset: true })
       .describe("UTC 기준 환불 완료 시각. 응답 형식은 `yyyy-MM-dd'T'HH:mm:ss`"),
+  }),
+  error: zod.unknown().nullable(),
+});
+
+/**
+ * 로그인한 사용자의 방 참여 수량을 생성·변경한다. 서버는 동시성 상황에서 잔여 수량을 다시 검증한다.
+요청 수량이 잔여 수량보다 크면 가능한 최대 수량으로 조정해 200을 반환하고 `quantityAdjusted=true`를 제공한다.
+총대 결제 요청으로 방이 잠긴 뒤 또는 결제가 시작된 뒤에는 변경할 수 없다.
+
+ * @summary 내 참여 수량 담기 또는 변경
+ */
+export const PutApiV1GroupBuysGroupBuyIdParticipationParams = zod.object({
+  groupBuyId: zod.number(),
+});
+
+export const PutApiV1GroupBuysGroupBuyIdParticipationBody = zod.object({
+  quantity: zod.number().min(1),
+});
+
+export const PutApiV1GroupBuysGroupBuyIdParticipationResponse = zod.object({
+  success: zod.boolean(),
+  data: zod.object({
+    participationId: zod.number(),
+    userId: zod.number(),
+    nickname: zod.string(),
+    role: zod.enum(['ORGANIZER', 'PARTICIPANT']),
+    status: zod
+      .enum([
+        'JOINED',
+        'CANCELLED',
+        'CONFIRMED',
+        'EXCLUDED',
+        'UNPAID',
+        'RECEIVED',
+      ])
+      .describe('방 참여 및 수령 상태'),
+    quantity: zod.number().min(1),
+    productAmount: zod.number().describe('단가 × 수량의 스냅샷 금액'),
+    confirmationStatus: zod.enum([
+      'NOT_REQUESTED',
+      'PENDING',
+      'CONFIRMED',
+      'DECLINED',
+      'EXCLUDED',
+    ]),
+    quantityAdjusted: zod
+      .boolean()
+      .describe('잔여 수량 때문에 요청 수량이 자동 조정되었는지 여부'),
+    minimumQuantityMet: zod
+      .boolean()
+      .nullish()
+      .describe(
+        '최종 확약 응답 뒤 현재 방 수량이 최소 수량을 충족하는지 여부. 일반 수량 변경·목록 응답에서는 null이다.',
+      ),
+  }),
+  error: zod.unknown().nullable(),
+});
+
+/**
+ * 결제 요청 전까지만 참여 수량을 모두 취소할 수 있다. 취소 뒤 합계가 최소 수량 미만이면 방은 다시 결제 불가 상태가 된다.
+ * @summary 내 참여 취소
+ */
+export const DeleteApiV1GroupBuysGroupBuyIdParticipationParams = zod.object({
+  groupBuyId: zod.number(),
+});
+
+export const DeleteApiV1GroupBuysGroupBuyIdParticipationResponse = zod.object({
+  success: zod.boolean(),
+  data: zod.unknown().nullable(),
+  error: zod.unknown().nullable(),
+});
+
+/**
+ * 최종 확약 요청을 받은 참여자가 확약하거나 방에서 빠진다.
+`confirmed=false`는 즉시 참여 취소와 방 수량 재계산으로 처리하며,
+마감까지 응답하지 않은 참여자는 서버 배치가 자동 제외한다.
+
+ * @summary 내 참여 최종 확약 또는 빠지기
+ */
+export const PutApiV1GroupBuysGroupBuyIdParticipationConfirmationParams =
+  zod.object({
+    groupBuyId: zod.number(),
+  });
+
+export const PutApiV1GroupBuysGroupBuyIdParticipationConfirmationBody =
+  zod.object({
+    confirmed: zod.boolean().describe('false면 즉시 참여 취소 처리한다.'),
+  });
+
+export const PutApiV1GroupBuysGroupBuyIdParticipationConfirmationResponse =
+  zod.object({
+    success: zod.boolean(),
+    data: zod.object({
+      participationId: zod.number(),
+      userId: zod.number(),
+      nickname: zod.string(),
+      role: zod.enum(['ORGANIZER', 'PARTICIPANT']),
+      status: zod
+        .enum([
+          'JOINED',
+          'CANCELLED',
+          'CONFIRMED',
+          'EXCLUDED',
+          'UNPAID',
+          'RECEIVED',
+        ])
+        .describe('방 참여 및 수령 상태'),
+      quantity: zod.number().min(1),
+      productAmount: zod.number().describe('단가 × 수량의 스냅샷 금액'),
+      confirmationStatus: zod.enum([
+        'NOT_REQUESTED',
+        'PENDING',
+        'CONFIRMED',
+        'DECLINED',
+        'EXCLUDED',
+      ]),
+      quantityAdjusted: zod
+        .boolean()
+        .describe('잔여 수량 때문에 요청 수량이 자동 조정되었는지 여부'),
+      minimumQuantityMet: zod
+        .boolean()
+        .nullish()
+        .describe(
+          '최종 확약 응답 뒤 현재 방 수량이 최소 수량을 충족하는지 여부. 일반 수량 변경·목록 응답에서는 null이다.',
+        ),
+    }),
+    error: zod.unknown().nullable(),
+  });
+
+/**
+ * 참여자가 총대에게 물품을 받은 뒤 수령 완료를 표시한다. 판매자 픽업 처리는 총대의 방 QR 스캔으로만 완료된다.
+ * @summary 내 수령 완료 표시
+ */
+export const PostApiV1GroupBuysGroupBuyIdReceiptParams = zod.object({
+  groupBuyId: zod.number(),
+});
+
+export const PostApiV1GroupBuysGroupBuyIdReceiptResponse = zod.object({
+  success: zod.boolean(),
+  data: zod.object({
+    groupBuyId: zod.number(),
+    participationId: zod.number(),
+    receivedAt: zod.iso.datetime({ offset: true }),
   }),
   error: zod.unknown().nullable(),
 });

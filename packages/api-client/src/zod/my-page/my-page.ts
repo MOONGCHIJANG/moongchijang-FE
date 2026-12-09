@@ -5,7 +5,9 @@
 import * as zod from 'zod';
 
 /**
- * @summary 내 참여 내역 상태별 조회
+ * v2에서는 `GET /api/v1/users/me/together-buys`를 사용한다.
+ * @deprecated
+ * @summary 내 참여 내역 상태별 조회 (v1 레거시)
  */
 export const GetApiV1UsersMeParticipationsQueryParams = zod.object({
   status: zod
@@ -97,17 +99,21 @@ export const GetApiV1UsersMeParticipationsResponse = zod.object({
 });
 
 /**
- * 페이지네이션 기반으로 진행 중 탭 카드를 조회한다. 정렬 기준은 참여일시(participatedAt) 내림차순이다.
- * @summary 진행 중 탭 참여 공구 목록 조회
+ * v2에서는 모집·결제·정산을 하나의 `IN_PROGRESS` 구간으로 보는 `GET /api/v1/users/me/together-buys`를 사용한다.
+ * @deprecated
+ * @summary 진행 중 탭 참여 공구 목록 조회 (v1 레거시)
  */
-export const getApiV1UsersMeParticipationsInProgressQueryPageDefault = 0;
+export const getApiV1UsersMeParticipationsInProgressQueryPageDefault = 1;
+
 export const getApiV1UsersMeParticipationsInProgressQuerySizeDefault = 20;
 export const getApiV1UsersMeParticipationsInProgressQuerySizeMax = 100;
 
 export const GetApiV1UsersMeParticipationsInProgressQueryParams = zod.object({
   page: zod
     .number()
-    .default(getApiV1UsersMeParticipationsInProgressQueryPageDefault),
+    .min(1)
+    .default(getApiV1UsersMeParticipationsInProgressQueryPageDefault)
+    .describe('페이지 번호 (1부터 시작)'),
   size: zod
     .number()
     .max(getApiV1UsersMeParticipationsInProgressQuerySizeMax)
@@ -138,10 +144,12 @@ export const GetApiV1UsersMeParticipationsInProgressResponse = zod.object({
 });
 
 /**
- * 페이지네이션 기반으로 픽업 대기 탭 카드를 조회한다. 정렬 기준은 참여일시(participatedAt) 내림차순이다.
- * @summary 픽업 대기 탭 참여 완료 공구 이력 조회
+ * v2에서는 `PICKUP` 구간의 `GET /api/v1/users/me/together-buys`를 사용한다.
+ * @deprecated
+ * @summary 픽업 대기 탭 참여 완료 공구 이력 조회 (v1 레거시)
  */
-export const getApiV1UsersMeParticipationsPickupWaitingQueryPageDefault = 0;
+export const getApiV1UsersMeParticipationsPickupWaitingQueryPageDefault = 1;
+
 export const getApiV1UsersMeParticipationsPickupWaitingQuerySizeDefault = 20;
 export const getApiV1UsersMeParticipationsPickupWaitingQuerySizeMax = 100;
 
@@ -149,7 +157,9 @@ export const GetApiV1UsersMeParticipationsPickupWaitingQueryParams = zod.object(
   {
     page: zod
       .number()
-      .default(getApiV1UsersMeParticipationsPickupWaitingQueryPageDefault),
+      .min(1)
+      .default(getApiV1UsersMeParticipationsPickupWaitingQueryPageDefault)
+      .describe('페이지 번호 (1부터 시작)'),
     size: zod
       .number()
       .max(getApiV1UsersMeParticipationsPickupWaitingQuerySizeMax)
@@ -188,15 +198,13 @@ export const GetApiV1UsersMeGroupBuyRequestsResponse = zod.object({
     zod.object({
       productName: zod.string(),
       status: zod.enum([
-        'SUBMITTED',
+        'REQUEST_RECEIVED',
         'IN_REVIEW',
-        'IN_CONTACT',
-        'OPENED',
-        'REJECTED',
+        'STORE_CONFIRMING',
+        'COMPLETED',
+        'UNAVAILABLE',
       ]),
       storeName: zod.string(),
-      desiredPickupDate: zod.iso.date(),
-      desiredQuantity: zod.number(),
       requestId: zod.number(),
     }),
   ),
@@ -204,8 +212,9 @@ export const GetApiV1UsersMeGroupBuyRequestsResponse = zod.object({
 });
 
 /**
- * 진행 중 · 픽업 대기 · 픽업 완료 · 환불/취소 · 개설요청 건수를 반환한다 (탭 칩 괄호 숫자용).
- * @summary 마이페이지 탭별 건수 조회
+ * v2에서는 `GET /api/v1/users/me/together-buys/summary`를 사용한다.
+ * @deprecated
+ * @summary 마이페이지 탭별 건수 조회 (v1 레거시)
  */
 export const GetApiV1UsersMeTabsCountsResponse = zod.object({
   success: zod.boolean(),
@@ -220,8 +229,9 @@ export const GetApiV1UsersMeTabsCountsResponse = zod.object({
 });
 
 /**
- * 진행 중 · 픽업 대기 · 픽업 완료 · 환불/취소 · 개설요청 건수를 반환한다.
- * @summary 마이페이지 탭별 건수 조회
+ * v2에서는 `GET /api/v1/users/me/together-buys/summary`를 사용한다.
+ * @deprecated
+ * @summary 마이페이지 탭별 건수 조회 (v1 레거시)
  */
 export const GetApiV1MypageSummaryResponse = zod.object({
   success: zod.boolean(),
@@ -236,7 +246,9 @@ export const GetApiV1MypageSummaryResponse = zod.object({
 });
 
 /**
- * @summary 내 환불 내역 조회
+ * v2에서는 총대 예외 환불만 `GET /api/v1/users/me/organizer-refunds`로 제공한다.
+ * @deprecated
+ * @summary 내 환불 내역 조회 (v1 레거시)
  */
 export const GetApiV1MypageRefundsResponse = zod.object({
   success: zod.boolean(),
@@ -282,8 +294,9 @@ export const GetApiV1MypageRefundsResponse = zod.object({
 });
 
 /**
- * /api/v1/mypage/refunds 와 동일한 응답을 반환한다. 신규 클라이언트는 본 경로를 사용한다.
- * @summary 내 환불 내역 조회 (마이페이지 alias)
+ * v2에서는 총대 예외 환불만 `GET /api/v1/users/me/organizer-refunds`로 제공한다.
+ * @deprecated
+ * @summary 내 환불 내역 조회 (v1 레거시 alias)
  */
 export const GetApiV1UsersMeRefundsResponse = zod.object({
   success: zod.boolean(),
@@ -337,17 +350,243 @@ export const GetApiV1MypageGroupBuyRequestsResponse = zod.object({
     zod.object({
       productName: zod.string(),
       status: zod.enum([
-        'SUBMITTED',
+        'REQUEST_RECEIVED',
         'IN_REVIEW',
-        'IN_CONTACT',
-        'OPENED',
-        'REJECTED',
+        'STORE_CONFIRMING',
+        'COMPLETED',
+        'UNAVAILABLE',
       ]),
       storeName: zod.string(),
-      desiredPickupDate: zod.iso.date(),
-      desiredQuantity: zod.number(),
       requestId: zod.number(),
     }),
   ),
+  error: zod.unknown().nullable(),
+});
+
+/**
+ * v2 마이페이지의 함께 사기 탭을 위한 목록이다. 구간은 `IN_PROGRESS`(모집·결제·정산), `PICKUP`, `COMPLETED_OR_CANCELLED` 세 가지다.
+카드에는 상품·매장·픽업일시·내 수량·내 금액·방 상태·확약 상태·다음 행동을 포함한다.
+
+ * @summary 내 함께 사기 방 목록 조회
+ */
+export const getApiV1UsersMeTogetherBuysQueryPageDefault = 1;
+
+export const getApiV1UsersMeTogetherBuysQuerySizeDefault = 20;
+export const getApiV1UsersMeTogetherBuysQuerySizeMax = 100;
+
+export const GetApiV1UsersMeTogetherBuysQueryParams = zod.object({
+  segment: zod.enum(['IN_PROGRESS', 'PICKUP', 'COMPLETED_OR_CANCELLED']),
+  page: zod
+    .number()
+    .min(1)
+    .default(getApiV1UsersMeTogetherBuysQueryPageDefault)
+    .describe('페이지 번호 (1부터 시작)'),
+  size: zod
+    .number()
+    .max(getApiV1UsersMeTogetherBuysQuerySizeMax)
+    .default(getApiV1UsersMeTogetherBuysQuerySizeDefault),
+});
+
+export const getApiV1UsersMeTogetherBuysResponseDataContentItemMyAmountMin = 0;
+
+export const getApiV1UsersMeTogetherBuysResponseDataPageMin = 0;
+
+export const getApiV1UsersMeTogetherBuysResponseDataTotalPagesMin = 0;
+
+export const getApiV1UsersMeTogetherBuysResponseDataTotalElementsMin = 0;
+
+export const GetApiV1UsersMeTogetherBuysResponse = zod.object({
+  success: zod.boolean(),
+  data: zod.object({
+    segment: zod
+      .enum(['IN_PROGRESS', 'PICKUP', 'COMPLETED_OR_CANCELLED'])
+      .describe('v2 함께 사기 탭 구간'),
+    content: zod.array(
+      zod.object({
+        groupBuyId: zod.number(),
+        productName: zod.string(),
+        productImageUrl: zod.string().nullish(),
+        storeName: zod.string(),
+        pickup: zod.object({
+          date: zod.iso.date(),
+          slotStart: zod.iso.time({}),
+          slotEnd: zod.iso.time({}),
+          address: zod.string(),
+          mapUrl: zod.string().nullish(),
+          phoneNumber: zod.string().nullish(),
+        }),
+        myQuantity: zod.number().min(1),
+        myAmount: zod
+          .number()
+          .min(getApiV1UsersMeTogetherBuysResponseDataContentItemMyAmountMin),
+        roomStatus: zod
+          .enum([
+            'RECRUITING',
+            'READY_TO_PAY',
+            'LOCKED',
+            'PAID',
+            'SETTLING',
+            'PICKUP_READY',
+            'COMPLETED',
+            'CLOSED_FAILED',
+            'CLOSED_BY_ORGANIZER',
+            'CLOSED_BY_STORE',
+          ])
+          .describe('함께 사기 방 상태'),
+        confirmationStatus: zod.enum([
+          'NOT_REQUESTED',
+          'PENDING',
+          'CONFIRMED',
+          'DECLINED',
+          'EXCLUDED',
+        ]),
+        nextAction: zod.enum([
+          'NONE',
+          'JOIN_ROOM',
+          'CONFIRM_PARTICIPATION',
+          'PAY_AS_ORGANIZER',
+          'REGISTER_SETTLEMENT_ACCOUNT',
+          'TRANSFER_TO_ORGANIZER',
+          'CHECK_TRANSFER',
+          'VIEW_PICKUP_GUIDE',
+          'SHOW_PICKUP_QR',
+          'MARK_RECEIVED',
+        ]),
+        nextActionDueAt: zod.iso.datetime({ offset: true }).nullish(),
+      }),
+    ),
+    page: zod.number().min(getApiV1UsersMeTogetherBuysResponseDataPageMin),
+    size: zod.number().min(1),
+    totalPages: zod
+      .number()
+      .min(getApiV1UsersMeTogetherBuysResponseDataTotalPagesMin),
+    totalElements: zod
+      .number()
+      .min(getApiV1UsersMeTogetherBuysResponseDataTotalElementsMin),
+    hasNext: zod.boolean(),
+  }),
+  error: zod.unknown().nullable(),
+});
+
+/**
+ * @summary 내 함께 사기 탭별 건수 조회
+ */
+export const getApiV1UsersMeTogetherBuysSummaryResponseDataInProgressCountMin = 0;
+
+export const getApiV1UsersMeTogetherBuysSummaryResponseDataPickupCountMin = 0;
+
+export const getApiV1UsersMeTogetherBuysSummaryResponseDataCompletedOrCancelledCountMin = 0;
+
+export const GetApiV1UsersMeTogetherBuysSummaryResponse = zod.object({
+  success: zod.boolean(),
+  data: zod.object({
+    inProgressCount: zod
+      .number()
+      .min(getApiV1UsersMeTogetherBuysSummaryResponseDataInProgressCountMin),
+    pickupCount: zod
+      .number()
+      .min(getApiV1UsersMeTogetherBuysSummaryResponseDataPickupCountMin),
+    completedOrCancelledCount: zod
+      .number()
+      .min(
+        getApiV1UsersMeTogetherBuysSummaryResponseDataCompletedOrCancelledCountMin,
+      ),
+  }),
+  error: zod.unknown().nullable(),
+});
+
+/**
+ * CS 티켓 중 함께 사기 신고 유형만 반환한다. 신고 횟수는 본인에게만 노출한다.
+ * @summary 내 함께 사기 신고 내역 조회
+ */
+export const getApiV1UsersMeReportsQueryPageDefault = 1;
+
+export const getApiV1UsersMeReportsQuerySizeDefault = 20;
+export const getApiV1UsersMeReportsQuerySizeMax = 100;
+
+export const GetApiV1UsersMeReportsQueryParams = zod.object({
+  page: zod
+    .number()
+    .min(1)
+    .default(getApiV1UsersMeReportsQueryPageDefault)
+    .describe('페이지 번호 (1부터 시작)'),
+  size: zod
+    .number()
+    .max(getApiV1UsersMeReportsQuerySizeMax)
+    .default(getApiV1UsersMeReportsQuerySizeDefault),
+});
+
+export const GetApiV1UsersMeReportsResponse = zod.object({
+  success: zod.boolean(),
+  data: zod.object({
+    content: zod.array(
+      zod.object({
+        ticketId: zod.number(),
+        ticketNumber: zod.string(),
+        groupBuyId: zod.number(),
+        type: zod.enum([
+          'FRAUD_SUSPICION',
+          'UNPAID_SETTLEMENT',
+          'INAPPROPRIATE_BEHAVIOR',
+        ]),
+        status: zod.enum(['RECEIVED', 'IN_REVIEW', 'RESOLVED', 'CLOSED']),
+        createdAt: zod.iso.datetime({ offset: true }),
+      }),
+    ),
+    page: zod.number(),
+    size: zod.number(),
+    totalPages: zod.number(),
+    totalElements: zod.number(),
+    hasNext: zod.boolean(),
+  }),
+  error: zod.unknown().nullable(),
+});
+
+/**
+ * 매장 귀책으로 발생한 총대 결제 건의 예외 환불 내역만 반환한다. 참여자 개인 환불 내역은 v2에서 제공하지 않는다.
+ * @summary 총대 예외 환불 내역 조회
+ */
+export const getApiV1UsersMeOrganizerRefundsQueryPageDefault = 1;
+
+export const getApiV1UsersMeOrganizerRefundsQuerySizeDefault = 20;
+export const getApiV1UsersMeOrganizerRefundsQuerySizeMax = 100;
+
+export const GetApiV1UsersMeOrganizerRefundsQueryParams = zod.object({
+  page: zod
+    .number()
+    .min(1)
+    .default(getApiV1UsersMeOrganizerRefundsQueryPageDefault)
+    .describe('페이지 번호 (1부터 시작)'),
+  size: zod
+    .number()
+    .max(getApiV1UsersMeOrganizerRefundsQuerySizeMax)
+    .default(getApiV1UsersMeOrganizerRefundsQuerySizeDefault),
+});
+
+export const getApiV1UsersMeOrganizerRefundsResponseDataContentItemAmountMin = 0;
+
+export const GetApiV1UsersMeOrganizerRefundsResponse = zod.object({
+  success: zod.boolean(),
+  data: zod.object({
+    content: zod.array(
+      zod.object({
+        refundId: zod.number(),
+        groupBuyId: zod.number(),
+        productName: zod.string(),
+        storeName: zod.string(),
+        amount: zod
+          .number()
+          .min(getApiV1UsersMeOrganizerRefundsResponseDataContentItemAmountMin),
+        status: zod.enum(['REQUESTED', 'APPROVED', 'COMPLETED', 'REJECTED']),
+        requestedAt: zod.iso.datetime({ offset: true }),
+        completedAt: zod.iso.datetime({ offset: true }).nullish(),
+      }),
+    ),
+    page: zod.number(),
+    size: zod.number(),
+    totalPages: zod.number(),
+    totalElements: zod.number(),
+    hasNext: zod.boolean(),
+  }),
   error: zod.unknown().nullable(),
 });

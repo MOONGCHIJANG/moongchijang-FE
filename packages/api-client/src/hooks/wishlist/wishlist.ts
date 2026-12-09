@@ -37,7 +37,195 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
 /**
- * @summary 찜 추가
+ * @summary 상품 찜 추가
+ */
+export type postApiV1ProductsProductIdWishlistResponse201 = {
+  data: SuccessNoDataResponse
+  status: 201
+}
+
+export type postApiV1ProductsProductIdWishlistResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type postApiV1ProductsProductIdWishlistResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type postApiV1ProductsProductIdWishlistResponseSuccess = (postApiV1ProductsProductIdWishlistResponse201) & {
+  headers: Headers;
+};
+export type postApiV1ProductsProductIdWishlistResponseError = (postApiV1ProductsProductIdWishlistResponse401 | postApiV1ProductsProductIdWishlistResponse404) & {
+  headers: Headers;
+};
+
+export type postApiV1ProductsProductIdWishlistResponse = (postApiV1ProductsProductIdWishlistResponseSuccess | postApiV1ProductsProductIdWishlistResponseError)
+
+export const getPostApiV1ProductsProductIdWishlistUrl = (productId: number,) => {
+
+
+
+
+  return `/api/v1/products/${productId}/wishlist`
+}
+
+export const postApiV1ProductsProductIdWishlist = async (productId: number, options?: RequestInit): Promise<postApiV1ProductsProductIdWishlistResponse> => {
+
+  return customFetch<postApiV1ProductsProductIdWishlistResponse>(getPostApiV1ProductsProductIdWishlistUrl(productId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getPostApiV1ProductsProductIdWishlistMutationOptions = <TError = UnauthorizedResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1ProductsProductIdWishlist>>, TError,{productId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof postApiV1ProductsProductIdWishlist>>, TError,{productId: number}, TContext> => {
+
+const mutationKey = ['postApiV1ProductsProductIdWishlist'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiV1ProductsProductIdWishlist>>, {productId: number}> = (props) => {
+          const {productId} = props ?? {};
+
+          return  postApiV1ProductsProductIdWishlist(productId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostApiV1ProductsProductIdWishlistMutationResult = NonNullable<Awaited<ReturnType<typeof postApiV1ProductsProductIdWishlist>>>
+
+    export type PostApiV1ProductsProductIdWishlistMutationError = UnauthorizedResponse | NotFoundResponse
+
+    /**
+ * @summary 상품 찜 추가
+ */
+export const usePostApiV1ProductsProductIdWishlist = <TError = UnauthorizedResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1ProductsProductIdWishlist>>, TError,{productId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postApiV1ProductsProductIdWishlist>>,
+        TError,
+        {productId: number},
+        TContext
+      > => {
+      return useMutation(getPostApiV1ProductsProductIdWishlistMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary 상품 찜 해제
+ */
+export type deleteApiV1ProductsProductIdWishlistResponse200 = {
+  data: SuccessNoDataResponse
+  status: 200
+}
+
+export type deleteApiV1ProductsProductIdWishlistResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type deleteApiV1ProductsProductIdWishlistResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type deleteApiV1ProductsProductIdWishlistResponseSuccess = (deleteApiV1ProductsProductIdWishlistResponse200) & {
+  headers: Headers;
+};
+export type deleteApiV1ProductsProductIdWishlistResponseError = (deleteApiV1ProductsProductIdWishlistResponse401 | deleteApiV1ProductsProductIdWishlistResponse404) & {
+  headers: Headers;
+};
+
+export type deleteApiV1ProductsProductIdWishlistResponse = (deleteApiV1ProductsProductIdWishlistResponseSuccess | deleteApiV1ProductsProductIdWishlistResponseError)
+
+export const getDeleteApiV1ProductsProductIdWishlistUrl = (productId: number,) => {
+
+
+
+
+  return `/api/v1/products/${productId}/wishlist`
+}
+
+export const deleteApiV1ProductsProductIdWishlist = async (productId: number, options?: RequestInit): Promise<deleteApiV1ProductsProductIdWishlistResponse> => {
+
+  return customFetch<deleteApiV1ProductsProductIdWishlistResponse>(getDeleteApiV1ProductsProductIdWishlistUrl(productId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteApiV1ProductsProductIdWishlistMutationOptions = <TError = UnauthorizedResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteApiV1ProductsProductIdWishlist>>, TError,{productId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteApiV1ProductsProductIdWishlist>>, TError,{productId: number}, TContext> => {
+
+const mutationKey = ['deleteApiV1ProductsProductIdWishlist'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteApiV1ProductsProductIdWishlist>>, {productId: number}> = (props) => {
+          const {productId} = props ?? {};
+
+          return  deleteApiV1ProductsProductIdWishlist(productId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteApiV1ProductsProductIdWishlistMutationResult = NonNullable<Awaited<ReturnType<typeof deleteApiV1ProductsProductIdWishlist>>>
+
+    export type DeleteApiV1ProductsProductIdWishlistMutationError = UnauthorizedResponse | NotFoundResponse
+
+    /**
+ * @summary 상품 찜 해제
+ */
+export const useDeleteApiV1ProductsProductIdWishlist = <TError = UnauthorizedResponse | NotFoundResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteApiV1ProductsProductIdWishlist>>, TError,{productId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteApiV1ProductsProductIdWishlist>>,
+        TError,
+        {productId: number},
+        TContext
+      > => {
+      return useMutation(getDeleteApiV1ProductsProductIdWishlistMutationOptions(options), queryClient);
+    }
+    /**
+ * 상품 단위 찜 API(`/api/v1/products/{productId}/wishlist`)로 전환한다.
+ * @deprecated
+ * @summary 공구 찜 추가 (레거시)
  */
 export type postApiV1GroupBuysGroupBuyIdWishlistResponse201 = {
   data: SuccessNoDataResponse
@@ -112,7 +300,8 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PostApiV1GroupBuysGroupBuyIdWishlistMutationError = UnauthorizedResponse
 
     /**
- * @summary 찜 추가
+ * @deprecated
+ * @summary 공구 찜 추가 (레거시)
  */
 export const usePostApiV1GroupBuysGroupBuyIdWishlist = <TError = UnauthorizedResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1GroupBuysGroupBuyIdWishlist>>, TError,{groupBuyId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
@@ -125,7 +314,9 @@ export const usePostApiV1GroupBuysGroupBuyIdWishlist = <TError = UnauthorizedRes
       return useMutation(getPostApiV1GroupBuysGroupBuyIdWishlistMutationOptions(options), queryClient);
     }
     /**
- * @summary 찜 해제
+ * 상품 단위 찜 API(`/api/v1/products/{productId}/wishlist`)로 전환한다.
+ * @deprecated
+ * @summary 공구 찜 해제 (레거시)
  */
 export type deleteApiV1GroupBuysGroupBuyIdWishlistResponse200 = {
   data: SuccessNoDataResponse
@@ -200,7 +391,8 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteApiV1GroupBuysGroupBuyIdWishlistMutationError = NotFoundResponse
 
     /**
- * @summary 찜 해제
+ * @deprecated
+ * @summary 공구 찜 해제 (레거시)
  */
 export const useDeleteApiV1GroupBuysGroupBuyIdWishlist = <TError = NotFoundResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteApiV1GroupBuysGroupBuyIdWishlist>>, TError,{groupBuyId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
@@ -213,7 +405,12 @@ export const useDeleteApiV1GroupBuysGroupBuyIdWishlist = <TError = NotFoundRespo
       return useMutation(getDeleteApiV1GroupBuysGroupBuyIdWishlistMutationOptions(options), queryClient);
     }
     /**
- * @summary 찜 목록 조회
+ * 사용자가 찜한 상품을 최신순·인기순·가격순으로 조회한다.
+찜 카드는 상품·매장 정보와 최소 수량, 상품 준비 기간 기준 픽업 시작일을 제공하며
+공구 진행률·참여자 수·마감 임박 정보는 제공하지 않는다.
+상품 연결이 없는 기존 공구 찜은 `targetType=LEGACY_GROUP_BUY`로 반환한다.
+
+ * @summary 상품 찜 목록 조회
  */
 export type getApiV1WishlistsResponse200 = {
   data: ApiResponseWishlistPage
@@ -311,7 +508,7 @@ export function useGetApiV1Wishlists<TData = Awaited<ReturnType<typeof getApiV1W
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary 찜 목록 조회
+ * @summary 상품 찜 목록 조회
  */
 
 export function useGetApiV1Wishlists<TData = Awaited<ReturnType<typeof getApiV1Wishlists>>, TError = unknown>(

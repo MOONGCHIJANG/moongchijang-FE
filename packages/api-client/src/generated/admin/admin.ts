@@ -11,6 +11,7 @@ import type {
   AdminRefundRequestApproveRequest,
   AdminRefundRequestRejectRequest,
   AdminRequestStatusUpdate,
+  AdminTransactionRestrictionReleaseRequest,
   ApiResponseAdminCsTicketDetail,
   ApiResponseAdminCsTicketPage,
   ApiResponseAdminDashboardSummary,
@@ -31,6 +32,7 @@ import type {
   ApiResponseAdminSettlementDetail,
   ApiResponseAdminSettlementPage,
   ApiResponseGroupBuyRequestDetail,
+  ApiResponseTransactionRestrictionPage,
   BadRequestResponse,
   ConflictResponse,
   ForbiddenResponse,
@@ -43,7 +45,9 @@ import type {
   GetApiV1AdminRefundRequestsParams,
   GetApiV1AdminSettlementsDashboardParams,
   GetApiV1AdminSettlementsParams,
+  GetApiV1AdminTransactionRestrictionsParams,
   NotFoundResponse,
+  SuccessNoDataResponse,
   UnauthorizedResponse
 } from '../api.schemas';
 
@@ -1517,6 +1521,120 @@ export const getApiV1AdminSettlementsSettlementId = async (settlementId: number,
     method: 'GET'
 
 
+  }
+);}
+
+
+/**
+ * @summary 거래 제한 대상 조회
+ */
+export type getApiV1AdminTransactionRestrictionsResponse200 = {
+  data: ApiResponseTransactionRestrictionPage
+  status: 200
+}
+
+export type getApiV1AdminTransactionRestrictionsResponseSuccess = (getApiV1AdminTransactionRestrictionsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getApiV1AdminTransactionRestrictionsResponse = (getApiV1AdminTransactionRestrictionsResponseSuccess)
+
+export const getGetApiV1AdminTransactionRestrictionsUrl = (params?: GetApiV1AdminTransactionRestrictionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/transaction-restrictions?${stringifiedParams}` : `/api/v1/admin/transaction-restrictions`
+}
+
+export const getApiV1AdminTransactionRestrictions = async (params?: GetApiV1AdminTransactionRestrictionsParams, options?: RequestInit): Promise<getApiV1AdminTransactionRestrictionsResponse> => {
+
+  return customFetch<getApiV1AdminTransactionRestrictionsResponse>(getGetApiV1AdminTransactionRestrictionsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+/**
+ * @summary 정산 이체 미납 처리
+ */
+export type patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidResponse200 = {
+  data: SuccessNoDataResponse
+  status: 200
+}
+
+export type patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidResponseSuccess = (patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidResponse200) & {
+  headers: Headers;
+};
+;
+
+export type patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidResponse = (patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidResponseSuccess)
+
+export const getPatchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidUrl = (settlementTransferId: number,) => {
+
+
+
+
+  return `/api/v1/admin/settlement-transfers/${settlementTransferId}/unpaid`
+}
+
+export const patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaid = async (settlementTransferId: number, options?: RequestInit): Promise<patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidResponse> => {
+
+  return customFetch<patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidResponse>(getPatchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidUrl(settlementTransferId),
+  {
+    ...options,
+    method: 'PATCH'
+
+
+  }
+);}
+
+
+/**
+ * @summary 거래 제한 수동 해제
+ */
+export type patchApiV1AdminTransactionRestrictionsRestrictionIdReleaseResponse200 = {
+  data: SuccessNoDataResponse
+  status: 200
+}
+
+export type patchApiV1AdminTransactionRestrictionsRestrictionIdReleaseResponseSuccess = (patchApiV1AdminTransactionRestrictionsRestrictionIdReleaseResponse200) & {
+  headers: Headers;
+};
+;
+
+export type patchApiV1AdminTransactionRestrictionsRestrictionIdReleaseResponse = (patchApiV1AdminTransactionRestrictionsRestrictionIdReleaseResponseSuccess)
+
+export const getPatchApiV1AdminTransactionRestrictionsRestrictionIdReleaseUrl = (restrictionId: number,) => {
+
+
+
+
+  return `/api/v1/admin/transaction-restrictions/${restrictionId}/release`
+}
+
+export const patchApiV1AdminTransactionRestrictionsRestrictionIdRelease = async (restrictionId: number,
+    adminTransactionRestrictionReleaseRequest: AdminTransactionRestrictionReleaseRequest, options?: RequestInit): Promise<patchApiV1AdminTransactionRestrictionsRestrictionIdReleaseResponse> => {
+
+  return customFetch<patchApiV1AdminTransactionRestrictionsRestrictionIdReleaseResponse>(getPatchApiV1AdminTransactionRestrictionsRestrictionIdReleaseUrl(restrictionId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      adminTransactionRestrictionReleaseRequest,)
   }
 );}
 

@@ -54,14 +54,17 @@ export const GetApiV1AdminSummaryResponse = zod.object({
  * 달성됐지만 발주 확정 전인 공구와 48시간 초과 여부를 조회한다.
  * @summary 대시보드 발주 미확정 모니터링 (운영자)
  */
-export const getApiV1AdminDashboardUnconfirmedOrdersQueryPageDefault = 0;
+export const getApiV1AdminDashboardUnconfirmedOrdersQueryPageDefault = 1;
+
 export const getApiV1AdminDashboardUnconfirmedOrdersQuerySizeDefault = 20;
 export const getApiV1AdminDashboardUnconfirmedOrdersQuerySizeMax = 100;
 
 export const GetApiV1AdminDashboardUnconfirmedOrdersQueryParams = zod.object({
   page: zod
     .number()
-    .default(getApiV1AdminDashboardUnconfirmedOrdersQueryPageDefault),
+    .min(1)
+    .default(getApiV1AdminDashboardUnconfirmedOrdersQueryPageDefault)
+    .describe('페이지 번호 (1부터 시작)'),
   size: zod
     .number()
     .max(getApiV1AdminDashboardUnconfirmedOrdersQuerySizeMax)
@@ -114,14 +117,17 @@ export const GetApiV1AdminDashboardUnconfirmedOrdersResponse = zod.object({
  * 요청 후 1시간을 초과한 REFUND_PENDING 환불 요청을 조회한다.
  * @summary 대시보드 긴급 환불 요청 조회 (운영자)
  */
-export const getApiV1AdminDashboardUrgentRefundsQueryPageDefault = 0;
+export const getApiV1AdminDashboardUrgentRefundsQueryPageDefault = 1;
+
 export const getApiV1AdminDashboardUrgentRefundsQuerySizeDefault = 20;
 export const getApiV1AdminDashboardUrgentRefundsQuerySizeMax = 100;
 
 export const GetApiV1AdminDashboardUrgentRefundsQueryParams = zod.object({
   page: zod
     .number()
-    .default(getApiV1AdminDashboardUrgentRefundsQueryPageDefault),
+    .min(1)
+    .default(getApiV1AdminDashboardUrgentRefundsQueryPageDefault)
+    .describe('페이지 번호 (1부터 시작)'),
   size: zod
     .number()
     .max(getApiV1AdminDashboardUrgentRefundsQuerySizeMax)
@@ -177,7 +183,8 @@ export const GetApiV1AdminDashboardUrgentRefundsResponse = zod.object({
  * @summary 발주 관리 목록 조회 (운영자)
  */
 export const getApiV1AdminOrdersQueryStatusDefault = `ALL`;
-export const getApiV1AdminOrdersQueryPageDefault = 0;
+export const getApiV1AdminOrdersQueryPageDefault = 1;
+
 export const getApiV1AdminOrdersQuerySizeDefault = 20;
 export const getApiV1AdminOrdersQuerySizeMax = 100;
 
@@ -188,7 +195,11 @@ export const GetApiV1AdminOrdersQueryParams = zod.object({
     .describe(
       'OVERDUE_48H=48시간 초과, PENDING=확정 대기, CONFIRMED=확정 완료, ALL=전체',
     ),
-  page: zod.number().default(getApiV1AdminOrdersQueryPageDefault),
+  page: zod
+    .number()
+    .min(1)
+    .default(getApiV1AdminOrdersQueryPageDefault)
+    .describe('페이지 번호 (1부터 시작)'),
   size: zod
     .number()
     .max(getApiV1AdminOrdersQuerySizeMax)
@@ -500,7 +511,8 @@ export const PostApiV1AdminOrdersOrderIdCancelResponse = zod.object({
  * @summary CS 티켓 목록 조회 (운영자)
  */
 export const getApiV1AdminCsTicketsQueryStatusDefault = `ALL`;
-export const getApiV1AdminCsTicketsQueryPageDefault = 0;
+export const getApiV1AdminCsTicketsQueryPageDefault = 1;
+
 export const getApiV1AdminCsTicketsQuerySizeDefault = 20;
 export const getApiV1AdminCsTicketsQuerySizeMax = 100;
 
@@ -513,7 +525,11 @@ export const GetApiV1AdminCsTicketsQueryParams = zod.object({
     .string()
     .optional()
     .describe('티켓 ID, 제목, 소비자 닉네임\/이메일\/전화번호, 공구명 검색어'),
-  page: zod.number().default(getApiV1AdminCsTicketsQueryPageDefault),
+  page: zod
+    .number()
+    .min(1)
+    .default(getApiV1AdminCsTicketsQueryPageDefault)
+    .describe('페이지 번호 (1부터 시작)'),
   size: zod
     .number()
     .max(getApiV1AdminCsTicketsQuerySizeMax)
@@ -736,13 +752,21 @@ export const PostApiV1AdminOwnerGroupBuysGroupBuyIdCloseRequestsRejectResponse =
  * @summary 공구 요청 목록 조회 (운영자)
  */
 export const getApiV1AdminGroupBuyRequestsQueryStatusDefault = `ALL`;
-export const getApiV1AdminGroupBuyRequestsQueryPageDefault = 0;
+export const getApiV1AdminGroupBuyRequestsQueryPageDefault = 1;
+
 export const getApiV1AdminGroupBuyRequestsQuerySizeDefault = 20;
 export const getApiV1AdminGroupBuyRequestsQuerySizeMax = 100;
 
 export const GetApiV1AdminGroupBuyRequestsQueryParams = zod.object({
   status: zod
-    .enum(['ALL', 'IN_REVIEW', 'IN_CONTACT', 'OPENED', 'REJECTED'])
+    .enum([
+      'ALL',
+      'REQUEST_RECEIVED',
+      'IN_REVIEW',
+      'STORE_CONFIRMING',
+      'COMPLETED',
+      'UNAVAILABLE',
+    ])
     .default(getApiV1AdminGroupBuyRequestsQueryStatusDefault),
   keyword: zod
     .string()
@@ -750,7 +774,11 @@ export const GetApiV1AdminGroupBuyRequestsQueryParams = zod.object({
     .describe(
       '요청 ID, 상품명, 가게명, 요청자 닉네임\/이메일\/전화번호 검색어',
     ),
-  page: zod.number().default(getApiV1AdminGroupBuyRequestsQueryPageDefault),
+  page: zod
+    .number()
+    .min(1)
+    .default(getApiV1AdminGroupBuyRequestsQueryPageDefault)
+    .describe('페이지 번호 (1부터 시작)'),
   size: zod
     .number()
     .max(getApiV1AdminGroupBuyRequestsQuerySizeMax)
@@ -765,9 +793,13 @@ export const GetApiV1AdminGroupBuyRequestsResponse = zod.object({
         requestId: zod.number(),
         storeName: zod.string(),
         productName: zod.string(),
-        desiredQuantity: zod.number(),
-        desiredPickupDate: zod.iso.date(),
-        status: zod.enum(['IN_REVIEW', 'IN_CONTACT', 'OPENED', 'REJECTED']),
+        status: zod.enum([
+          'REQUEST_RECEIVED',
+          'IN_REVIEW',
+          'STORE_CONFIRMING',
+          'COMPLETED',
+          'UNAVAILABLE',
+        ]),
         requesterId: zod.number(),
         requesterName: zod.string().nullish(),
         originalPrice: zod
@@ -822,15 +854,25 @@ export const GetApiV1AdminGroupBuyRequestsRequestIdResponse = zod.object({
     latitude: zod.number().nullish(),
     longitude: zod.number().nullish(),
     productName: zod.string(),
-    desiredQuantity: zod.number(),
-    desiredPickupDate: zod.iso.date(),
     additionalNote: zod.string().nullish(),
-    status: zod.enum(['IN_REVIEW', 'IN_CONTACT', 'OPENED', 'REJECTED']),
+    status: zod.enum([
+      'REQUEST_RECEIVED',
+      'IN_REVIEW',
+      'STORE_CONFIRMING',
+      'COMPLETED',
+      'UNAVAILABLE',
+    ]),
     rejectionReason: zod.string().nullish(),
     openedGroupBuyId: zod.number().nullish(),
     statusHistory: zod.array(
       zod.object({
-        status: zod.enum(['IN_REVIEW', 'IN_CONTACT', 'OPENED', 'REJECTED']),
+        status: zod.enum([
+          'REQUEST_RECEIVED',
+          'IN_REVIEW',
+          'STORE_CONFIRMING',
+          'COMPLETED',
+          'UNAVAILABLE',
+        ]),
         changedAt: zod.iso.datetime({ offset: true }),
       }),
     ),
@@ -849,17 +891,23 @@ export const PatchApiV1AdminGroupBuyRequestsRequestIdStatusParams = zod.object({
 export const patchApiV1AdminGroupBuyRequestsRequestIdStatusBodyRejectionReasonMax = 500;
 
 export const PatchApiV1AdminGroupBuyRequestsRequestIdStatusBody = zod.object({
-  targetStatus: zod.enum(['IN_REVIEW', 'IN_CONTACT', 'OPENED', 'REJECTED']),
+  targetStatus: zod.enum([
+    'REQUEST_RECEIVED',
+    'IN_REVIEW',
+    'STORE_CONFIRMING',
+    'COMPLETED',
+    'UNAVAILABLE',
+  ]),
   rejectionReason: zod
     .string()
     .max(patchApiV1AdminGroupBuyRequestsRequestIdStatusBodyRejectionReasonMax)
     .nullish()
-    .describe('targetStatus=REJECTED 시 필수'),
+    .describe('targetStatus=UNAVAILABLE 시 필수'),
   openedGroupBuyId: zod
     .number()
     .nullish()
     .describe(
-      'targetStatus=OPENED 시 필수. 실제 개설된 공구 id이며 존재 검증 후 개설 알림 발송에 사용',
+      'targetStatus=COMPLETED 시 필수. 실제 개설된 공구 id이며 존재 검증 후 개설 알림 발송에 사용',
     ),
 });
 
@@ -876,25 +924,35 @@ export const PatchApiV1AdminGroupBuyRequestsRequestIdStatusResponse =
       latitude: zod.number().nullish(),
       longitude: zod.number().nullish(),
       productName: zod.string(),
-      desiredQuantity: zod.number(),
-      desiredPickupDate: zod.iso.date(),
       additionalNote: zod.string().nullish(),
       status: zod
-        .enum(['IN_REVIEW', 'IN_CONTACT', 'OPENED', 'REJECTED'])
+        .enum([
+          'REQUEST_RECEIVED',
+          'IN_REVIEW',
+          'STORE_CONFIRMING',
+          'COMPLETED',
+          'UNAVAILABLE',
+        ])
         .describe(
-          'IN_REVIEW=검토 중 \/ IN_CONTACT=매장 컨택 중 \/\nOPENED=공구 개설 완료 \/ REJECTED=개설 불가\n',
+          'REQUEST_RECEIVED=요청 접수 \/ IN_REVIEW=검토 중 \/\nSTORE_CONFIRMING=매장 확인 중 \/ COMPLETED=입점 완료 \/ UNAVAILABLE=입점 불가\n',
         ),
       rejectionReason: zod
         .string()
         .nullable()
-        .describe('status=REJECTED 시 노출'),
+        .describe('status=UNAVAILABLE 시 노출'),
       openedGroupBuyId: zod
         .number()
         .nullable()
-        .describe('status=OPENED 시 개설된 공구 id'),
+        .describe('status=COMPLETED 시 개설된 공구 id'),
       statusHistory: zod.array(
         zod.object({
-          status: zod.enum(['IN_REVIEW', 'IN_CONTACT', 'OPENED', 'REJECTED']),
+          status: zod.enum([
+            'REQUEST_RECEIVED',
+            'IN_REVIEW',
+            'STORE_CONFIRMING',
+            'COMPLETED',
+            'UNAVAILABLE',
+          ]),
           changedAt: zod.iso
             .datetime({ offset: true })
             .describe(
@@ -1015,7 +1073,7 @@ export const PostApiV1AdminGroupBuyRequestsRequestIdRejectResponse = zod.object(
     success: zod.boolean(),
     data: zod.object({
       requestId: zod.number(),
-      status: zod.enum(['OPENED', 'REJECTED']),
+      status: zod.enum(['COMPLETED', 'UNAVAILABLE']),
       groupBuyId: zod.number().nullish(),
     }),
     error: zod.unknown().nullable(),
@@ -1025,7 +1083,8 @@ export const PostApiV1AdminGroupBuyRequestsRequestIdRejectResponse = zod.object(
 /**
  * @summary 사장님 공구 개설 요청 목록 조회
  */
-export const getApiV1AdminOwnerGroupBuyRequestsQueryPageDefault = 0;
+export const getApiV1AdminOwnerGroupBuyRequestsQueryPageDefault = 1;
+
 export const getApiV1AdminOwnerGroupBuyRequestsQuerySizeDefault = 20;
 export const getApiV1AdminOwnerGroupBuyRequestsQuerySizeMax = 100;
 
@@ -1040,7 +1099,9 @@ export const GetApiV1AdminOwnerGroupBuyRequestsQueryParams = zod.object({
     .describe('요청 ID, 공구명, 사장님 닉네임, 매장명 검색어'),
   page: zod
     .number()
-    .default(getApiV1AdminOwnerGroupBuyRequestsQueryPageDefault),
+    .min(1)
+    .default(getApiV1AdminOwnerGroupBuyRequestsQueryPageDefault)
+    .describe('페이지 번호 (1부터 시작)'),
   size: zod
     .number()
     .max(getApiV1AdminOwnerGroupBuyRequestsQuerySizeMax)
@@ -1218,7 +1279,8 @@ export const PostApiV1AdminOwnerGroupBuyRequestsRequestIdRejectResponse =
  */
 export const getApiV1AdminRefundRequestsQueryTabDefault = `ALL`;
 export const getApiV1AdminRefundRequestsQueryCaseFilterDefault = `ALL`;
-export const getApiV1AdminRefundRequestsQueryPageDefault = 0;
+export const getApiV1AdminRefundRequestsQueryPageDefault = 1;
+
 export const getApiV1AdminRefundRequestsQuerySizeDefault = 20;
 export const getApiV1AdminRefundRequestsQuerySizeMax = 100;
 
@@ -1242,7 +1304,11 @@ export const GetApiV1AdminRefundRequestsQueryParams = zod.object({
       '전체 \/ 달성 전 자유 취소 \/ 달성 후 취소 \/ 픽업 기간 미수령 \/ 사장님 귀책 취소 \/ 목표 미달성 \/ 분쟁·하차 환불',
     ),
   keyword: zod.string().optional().describe('요청 ID, 소비자명, 공구명 검색어'),
-  page: zod.number().default(getApiV1AdminRefundRequestsQueryPageDefault),
+  page: zod
+    .number()
+    .min(1)
+    .default(getApiV1AdminRefundRequestsQueryPageDefault)
+    .describe('페이지 번호 (1부터 시작)'),
   size: zod
     .number()
     .max(getApiV1AdminRefundRequestsQuerySizeMax)
@@ -1551,7 +1617,8 @@ export const GetApiV1AdminSettlementsDashboardResponse = zod.object({
 export const getApiV1AdminSettlementsQueryMonthMax = 12;
 
 export const getApiV1AdminSettlementsQueryStatusDefault = `ALL`;
-export const getApiV1AdminSettlementsQueryPageDefault = 0;
+export const getApiV1AdminSettlementsQueryPageDefault = 1;
+
 export const getApiV1AdminSettlementsQuerySizeDefault = 20;
 export const getApiV1AdminSettlementsQuerySizeMax = 100;
 
@@ -1562,7 +1629,11 @@ export const GetApiV1AdminSettlementsQueryParams = zod.object({
     .enum(['SCHEDULED', 'COMPLETED', 'ALL'])
     .default(getApiV1AdminSettlementsQueryStatusDefault)
     .describe('SCHEDULED=정산 예정, COMPLETED=정산 완료, ALL=전체'),
-  page: zod.number().default(getApiV1AdminSettlementsQueryPageDefault),
+  page: zod
+    .number()
+    .min(1)
+    .default(getApiV1AdminSettlementsQueryPageDefault)
+    .describe('페이지 번호 (1부터 시작)'),
   size: zod
     .number()
     .max(getApiV1AdminSettlementsQuerySizeMax)
@@ -1638,3 +1709,96 @@ export const GetApiV1AdminSettlementsSettlementIdResponse = zod.object({
   }),
   error: zod.unknown().nullable(),
 });
+
+/**
+ * @summary 거래 제한 대상 조회
+ */
+export const getApiV1AdminTransactionRestrictionsQueryStatusDefault = `ACTIVE`;
+export const getApiV1AdminTransactionRestrictionsQueryPageDefault = 1;
+
+export const getApiV1AdminTransactionRestrictionsQuerySizeDefault = 20;
+export const getApiV1AdminTransactionRestrictionsQuerySizeMax = 100;
+
+export const GetApiV1AdminTransactionRestrictionsQueryParams = zod.object({
+  status: zod
+    .enum(['ACTIVE', 'RELEASED'])
+    .default(getApiV1AdminTransactionRestrictionsQueryStatusDefault),
+  page: zod
+    .number()
+    .min(1)
+    .default(getApiV1AdminTransactionRestrictionsQueryPageDefault)
+    .describe('페이지 번호 (1부터 시작)'),
+  size: zod
+    .number()
+    .max(getApiV1AdminTransactionRestrictionsQuerySizeMax)
+    .default(getApiV1AdminTransactionRestrictionsQuerySizeDefault),
+});
+
+export const GetApiV1AdminTransactionRestrictionsResponse = zod.object({
+  success: zod.boolean(),
+  data: zod.object({
+    content: zod.array(
+      zod.object({
+        id: zod.number(),
+        userId: zod.number(),
+        nickname: zod.string().nullish(),
+        restrictionType: zod.enum(['PARTICIPATION', 'ROOM_OPENING']),
+        reason: zod.enum([
+          'UNPAID_THRESHOLD',
+          'DUPLICATE_SETTLEMENT_ACCOUNT',
+          'RAPID_ROOM_CREATION',
+        ]),
+        status: zod.enum(['ACTIVE', 'RELEASED']),
+        triggeredAt: zod.iso.datetime({ offset: true }),
+        releasedAt: zod.iso.datetime({ offset: true }).nullish(),
+        releaseReason: zod.string().nullish(),
+      }),
+    ),
+    totalElements: zod.number(),
+    totalPages: zod.number(),
+    number: zod.number(),
+    size: zod.number(),
+  }),
+  error: zod.unknown().nullable(),
+});
+
+/**
+ * @summary 정산 이체 미납 처리
+ */
+export const PatchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidParams =
+  zod.object({
+    settlementTransferId: zod.number(),
+  });
+
+export const PatchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidResponse =
+  zod.object({
+    success: zod.boolean(),
+    data: zod.unknown().nullable(),
+    error: zod.unknown().nullable(),
+  });
+
+/**
+ * @summary 거래 제한 수동 해제
+ */
+export const PatchApiV1AdminTransactionRestrictionsRestrictionIdReleaseParams =
+  zod.object({
+    restrictionId: zod.number(),
+  });
+
+export const patchApiV1AdminTransactionRestrictionsRestrictionIdReleaseBodyReasonMax = 500;
+
+export const PatchApiV1AdminTransactionRestrictionsRestrictionIdReleaseBody =
+  zod.object({
+    reason: zod
+      .string()
+      .max(
+        patchApiV1AdminTransactionRestrictionsRestrictionIdReleaseBodyReasonMax,
+      ),
+  });
+
+export const PatchApiV1AdminTransactionRestrictionsRestrictionIdReleaseResponse =
+  zod.object({
+    success: zod.boolean(),
+    data: zod.unknown().nullable(),
+    error: zod.unknown().nullable(),
+  });

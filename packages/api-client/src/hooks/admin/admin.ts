@@ -30,6 +30,7 @@ import type {
   AdminRefundRequestApproveRequest,
   AdminRefundRequestRejectRequest,
   AdminRequestStatusUpdate,
+  AdminTransactionRestrictionReleaseRequest,
   ApiResponseAdminCsTicketDetail,
   ApiResponseAdminCsTicketPage,
   ApiResponseAdminDashboardSummary,
@@ -50,6 +51,7 @@ import type {
   ApiResponseAdminSettlementDetail,
   ApiResponseAdminSettlementPage,
   ApiResponseGroupBuyRequestDetail,
+  ApiResponseTransactionRestrictionPage,
   BadRequestResponse,
   ConflictResponse,
   ForbiddenResponse,
@@ -62,7 +64,9 @@ import type {
   GetApiV1AdminRefundRequestsParams,
   GetApiV1AdminSettlementsDashboardParams,
   GetApiV1AdminSettlementsParams,
+  GetApiV1AdminTransactionRestrictionsParams,
   NotFoundResponse,
+  SuccessNoDataResponse,
   UnauthorizedResponse
 } from '../api.schemas';
 
@@ -3375,3 +3379,286 @@ export function useGetApiV1AdminSettlementsSettlementId<TData = Awaited<ReturnTy
 
 
 
+/**
+ * @summary 거래 제한 대상 조회
+ */
+export type getApiV1AdminTransactionRestrictionsResponse200 = {
+  data: ApiResponseTransactionRestrictionPage
+  status: 200
+}
+
+export type getApiV1AdminTransactionRestrictionsResponseSuccess = (getApiV1AdminTransactionRestrictionsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getApiV1AdminTransactionRestrictionsResponse = (getApiV1AdminTransactionRestrictionsResponseSuccess)
+
+export const getGetApiV1AdminTransactionRestrictionsUrl = (params?: GetApiV1AdminTransactionRestrictionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/transaction-restrictions?${stringifiedParams}` : `/api/v1/admin/transaction-restrictions`
+}
+
+export const getApiV1AdminTransactionRestrictions = async (params?: GetApiV1AdminTransactionRestrictionsParams, options?: RequestInit): Promise<getApiV1AdminTransactionRestrictionsResponse> => {
+
+  return customFetch<getApiV1AdminTransactionRestrictionsResponse>(getGetApiV1AdminTransactionRestrictionsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetApiV1AdminTransactionRestrictionsQueryKey = (params?: GetApiV1AdminTransactionRestrictionsParams,) => {
+    return [
+    `/api/v1/admin/transaction-restrictions`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetApiV1AdminTransactionRestrictionsQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1AdminTransactionRestrictions>>, TError = unknown>(params?: GetApiV1AdminTransactionRestrictionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminTransactionRestrictions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetApiV1AdminTransactionRestrictionsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiV1AdminTransactionRestrictions>>> = ({ signal }) => getApiV1AdminTransactionRestrictions(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminTransactionRestrictions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetApiV1AdminTransactionRestrictionsQueryResult = NonNullable<Awaited<ReturnType<typeof getApiV1AdminTransactionRestrictions>>>
+export type GetApiV1AdminTransactionRestrictionsQueryError = unknown
+
+
+export function useGetApiV1AdminTransactionRestrictions<TData = Awaited<ReturnType<typeof getApiV1AdminTransactionRestrictions>>, TError = unknown>(
+ params: undefined |  GetApiV1AdminTransactionRestrictionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminTransactionRestrictions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiV1AdminTransactionRestrictions>>,
+          TError,
+          Awaited<ReturnType<typeof getApiV1AdminTransactionRestrictions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetApiV1AdminTransactionRestrictions<TData = Awaited<ReturnType<typeof getApiV1AdminTransactionRestrictions>>, TError = unknown>(
+ params?: GetApiV1AdminTransactionRestrictionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminTransactionRestrictions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiV1AdminTransactionRestrictions>>,
+          TError,
+          Awaited<ReturnType<typeof getApiV1AdminTransactionRestrictions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetApiV1AdminTransactionRestrictions<TData = Awaited<ReturnType<typeof getApiV1AdminTransactionRestrictions>>, TError = unknown>(
+ params?: GetApiV1AdminTransactionRestrictionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminTransactionRestrictions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary 거래 제한 대상 조회
+ */
+
+export function useGetApiV1AdminTransactionRestrictions<TData = Awaited<ReturnType<typeof getApiV1AdminTransactionRestrictions>>, TError = unknown>(
+ params?: GetApiV1AdminTransactionRestrictionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminTransactionRestrictions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetApiV1AdminTransactionRestrictionsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+/**
+ * @summary 정산 이체 미납 처리
+ */
+export type patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidResponse200 = {
+  data: SuccessNoDataResponse
+  status: 200
+}
+
+export type patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidResponseSuccess = (patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidResponse200) & {
+  headers: Headers;
+};
+;
+
+export type patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidResponse = (patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidResponseSuccess)
+
+export const getPatchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidUrl = (settlementTransferId: number,) => {
+
+
+
+
+  return `/api/v1/admin/settlement-transfers/${settlementTransferId}/unpaid`
+}
+
+export const patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaid = async (settlementTransferId: number, options?: RequestInit): Promise<patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidResponse> => {
+
+  return customFetch<patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidResponse>(getPatchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidUrl(settlementTransferId),
+  {
+    ...options,
+    method: 'PATCH'
+
+
+  }
+);}
+
+
+
+
+export const getPatchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaid>>, TError,{settlementTransferId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaid>>, TError,{settlementTransferId: number}, TContext> => {
+
+const mutationKey = ['patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaid'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaid>>, {settlementTransferId: number}> = (props) => {
+          const {settlementTransferId} = props ?? {};
+
+          return  patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaid(settlementTransferId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PatchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidMutationResult = NonNullable<Awaited<ReturnType<typeof patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaid>>>
+
+    export type PatchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidMutationError = unknown
+
+    /**
+ * @summary 정산 이체 미납 처리
+ */
+export const usePatchApiV1AdminSettlementTransfersSettlementTransferIdUnpaid = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaid>>, TError,{settlementTransferId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof patchApiV1AdminSettlementTransfersSettlementTransferIdUnpaid>>,
+        TError,
+        {settlementTransferId: number},
+        TContext
+      > => {
+      return useMutation(getPatchApiV1AdminSettlementTransfersSettlementTransferIdUnpaidMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary 거래 제한 수동 해제
+ */
+export type patchApiV1AdminTransactionRestrictionsRestrictionIdReleaseResponse200 = {
+  data: SuccessNoDataResponse
+  status: 200
+}
+
+export type patchApiV1AdminTransactionRestrictionsRestrictionIdReleaseResponseSuccess = (patchApiV1AdminTransactionRestrictionsRestrictionIdReleaseResponse200) & {
+  headers: Headers;
+};
+;
+
+export type patchApiV1AdminTransactionRestrictionsRestrictionIdReleaseResponse = (patchApiV1AdminTransactionRestrictionsRestrictionIdReleaseResponseSuccess)
+
+export const getPatchApiV1AdminTransactionRestrictionsRestrictionIdReleaseUrl = (restrictionId: number,) => {
+
+
+
+
+  return `/api/v1/admin/transaction-restrictions/${restrictionId}/release`
+}
+
+export const patchApiV1AdminTransactionRestrictionsRestrictionIdRelease = async (restrictionId: number,
+    adminTransactionRestrictionReleaseRequest: AdminTransactionRestrictionReleaseRequest, options?: RequestInit): Promise<patchApiV1AdminTransactionRestrictionsRestrictionIdReleaseResponse> => {
+
+  return customFetch<patchApiV1AdminTransactionRestrictionsRestrictionIdReleaseResponse>(getPatchApiV1AdminTransactionRestrictionsRestrictionIdReleaseUrl(restrictionId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      adminTransactionRestrictionReleaseRequest,)
+  }
+);}
+
+
+
+
+export const getPatchApiV1AdminTransactionRestrictionsRestrictionIdReleaseMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof patchApiV1AdminTransactionRestrictionsRestrictionIdRelease>>, TError,{restrictionId: number;data: AdminTransactionRestrictionReleaseRequest}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof patchApiV1AdminTransactionRestrictionsRestrictionIdRelease>>, TError,{restrictionId: number;data: AdminTransactionRestrictionReleaseRequest}, TContext> => {
+
+const mutationKey = ['patchApiV1AdminTransactionRestrictionsRestrictionIdRelease'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof patchApiV1AdminTransactionRestrictionsRestrictionIdRelease>>, {restrictionId: number;data: AdminTransactionRestrictionReleaseRequest}> = (props) => {
+          const {restrictionId,data} = props ?? {};
+
+          return  patchApiV1AdminTransactionRestrictionsRestrictionIdRelease(restrictionId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PatchApiV1AdminTransactionRestrictionsRestrictionIdReleaseMutationResult = NonNullable<Awaited<ReturnType<typeof patchApiV1AdminTransactionRestrictionsRestrictionIdRelease>>>
+    export type PatchApiV1AdminTransactionRestrictionsRestrictionIdReleaseMutationBody = AdminTransactionRestrictionReleaseRequest
+    export type PatchApiV1AdminTransactionRestrictionsRestrictionIdReleaseMutationError = unknown
+
+    /**
+ * @summary 거래 제한 수동 해제
+ */
+export const usePatchApiV1AdminTransactionRestrictionsRestrictionIdRelease = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof patchApiV1AdminTransactionRestrictionsRestrictionIdRelease>>, TError,{restrictionId: number;data: AdminTransactionRestrictionReleaseRequest}, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof patchApiV1AdminTransactionRestrictionsRestrictionIdRelease>>,
+        TError,
+        {restrictionId: number;data: AdminTransactionRestrictionReleaseRequest},
+        TContext
+      > => {
+      return useMutation(getPatchApiV1AdminTransactionRestrictionsRestrictionIdReleaseMutationOptions(options), queryClient);
+    }

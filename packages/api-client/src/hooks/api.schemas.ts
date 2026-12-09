@@ -153,7 +153,9 @@ export type BuyerWithdrawalBlockingReason = typeof BuyerWithdrawalBlockingReason
 
 export const BuyerWithdrawalBlockingReason = {
   NONE: 'NONE',
+  ACTIVE_TOGETHER_BUY: 'ACTIVE_TOGETHER_BUY',
   PENDING_PICKUP: 'PENDING_PICKUP',
+  UNSETTLED_TRANSFER: 'UNSETTLED_TRANSFER',
 } as const;
 
 export interface BuyerWithdrawalContext {
@@ -161,9 +163,13 @@ export interface BuyerWithdrawalContext {
   canProceed: boolean;
   /** 수령 예정 공구 존재 여부 */
   hasPendingPickup: boolean;
-  /** 참여 중 공구(PAID_WAITING_GOAL) 존재 여부 */
+  /** 모집·확약·결제·정산 중인 v2 함께 사기 방 존재 여부 */
   hasActiveParticipation: boolean;
+  /** 본인이 총대이거나 참여자인 미정산 송금 존재 여부 */
+  hasUnsettledTransfer: boolean;
   blockingReason: BuyerWithdrawalBlockingReason;
+  /** 동시에 존재하는 탈퇴 차단 사유 전체 */
+  blockingReasons: BuyerWithdrawalBlockingReason[];
 }
 
 /**
@@ -662,6 +668,129 @@ export interface ApiResponsePhoneVerificationVerified {
   error: unknown | null;
 }
 
+/**
+ * @nullable
+ */
+export type OrganizerSettlementAccountSummary = {
+  bankCode: string;
+  maskedAccountNumber: string;
+  maskedAccountHolderName: string;
+  verifiedAt: string;
+} | null;
+
+export interface OrganizerRegistrationStatus {
+  /** 본인인증 완료 여부 */
+  identityVerified: boolean;
+  /** 가입자 실명과 예금주명이 일치하는 계좌 확인 완료 여부 */
+  accountHolderVerified: boolean;
+  /** 본인 소비 목적 및 재판매·영업 목적 금지 동의 여부 */
+  personalUseAgreed: boolean;
+  /** 참여자에게 상품 대금 외 수수료·수고비를 받지 않는다는 동의 여부 */
+  noAdditionalFeeAgreed: boolean;
+  /** 정산을 위한 계좌 정보 제3자 제공 동의 여부 */
+  settlementAccountDisclosureAgreed: boolean;
+  /** 총대 등록 요건을 모두 충족해 방 개설을 진행할 수 있는지 여부 */
+  canOpenTogetherRoom: boolean;
+  settlementAccount?: OrganizerSettlementAccountSummary | null;
+}
+
+export interface ApiResponseOrganizerRegistrationStatus {
+  success: boolean;
+  data: OrganizerRegistrationStatus;
+  error: unknown | null;
+}
+
+export interface OrganizerIdentityVerificationRequest {
+  /**
+     * 본인인증 사업자가 발급한 인증 식별자
+     * @maxLength 100
+     */
+  verificationId: string;
+}
+
+export type ApiResponseOrganizerIdentityVerificationData = {
+  verified: boolean;
+  verifiedAt: string;
+};
+
+export interface ApiResponseOrganizerIdentityVerification {
+  success: boolean;
+  data: ApiResponseOrganizerIdentityVerificationData;
+  error: unknown | null;
+}
+
+export interface OrganizerAccountHolderVerificationRequest {
+  /**
+     * 은행 또는 증권사 코드
+     * @maxLength 20
+     */
+  bankCode: string;
+  /**
+     * 하이픈을 포함할 수 있는 계좌번호
+     * @pattern ^[0-9-]{6,30}$
+     */
+  accountNumber: string;
+}
+
+export interface OrganizerAccountHolderVerificationResponse {
+  /** 본인인증 실명과 예금주명 일치 여부 */
+  matched: boolean;
+  settlementAccount?: OrganizerSettlementAccountSummary | null;
+}
+
+export interface ApiResponseOrganizerAccountHolderVerification {
+  success: boolean;
+  data: OrganizerAccountHolderVerificationResponse;
+  error: unknown | null;
+}
+
+export interface OrganizerAgreementsUpdateRequest {
+  personalUseAgreed: boolean;
+  noAdditionalFeeAgreed: boolean;
+  settlementAccountDisclosureAgreed: boolean;
+}
+
+/**
+ * @nullable
+ */
+export type OrganizerRoomOpeningPolicyBlockedReason = typeof OrganizerRoomOpeningPolicyBlockedReason[keyof typeof OrganizerRoomOpeningPolicyBlockedReason] | null;
+
+
+export const OrganizerRoomOpeningPolicyBlockedReason = {
+  REGISTRATION_INCOMPLETE: 'REGISTRATION_INCOMPLETE',
+  ACTIVE_ROOM_LIMIT_EXCEEDED: 'ACTIVE_ROOM_LIMIT_EXCEEDED',
+} as const;
+
+export interface OrganizerRoomOpeningPolicy {
+  /** 현재 총대로 진행 중인 방 수 */
+  activeRoomCount: number;
+  /** 동시에 개설·진행할 수 있는 방 수 한도 */
+  maxConcurrentRooms: number;
+  /** 추가로 개설할 수 있는 방 수 */
+  availableRoomSlots: number;
+  /**
+     * 신규 총대에게만 적용되는 방당 모집 금액 한도
+     * @nullable
+     */
+  maxRoomAmount?: number | null;
+  /** 총대를 포함한 방당 최대 참여 인원 */
+  maxParticipants: number;
+  /** 총대 역할로 완료한 방 수 */
+  completedRoomCount: number;
+  /** 완료 이력이 기준 미만인 신규 총대 여부 */
+  isNewOrganizer: boolean;
+  /** 현재 방 개설 가능 여부 */
+  roomOpeningAllowed: boolean;
+  /** @nullable */
+  blockedReason?: OrganizerRoomOpeningPolicyBlockedReason;
+}
+
+export interface ApiResponseOrganizerRoomOpeningPolicy {
+  success: boolean;
+  data: OrganizerRoomOpeningPolicy;
+  error: unknown | null;
+}
+
 export interface PasswordChangeRequest {
   currentPassword: string;
   /**
@@ -887,36 +1016,47 @@ export interface GroupBuyFeedItemResponse {
   deadline: string;
 }
 
+/**
+ * PRODUCT=상품 찜 / LEGACY_GROUP_BUY=상품 연결이 없는 기존 공구 찜
+ */
+export type WishlistItemResponseTargetType = typeof WishlistItemResponseTargetType[keyof typeof WishlistItemResponseTargetType];
+
+
+export const WishlistItemResponseTargetType = {
+  PRODUCT: 'PRODUCT',
+  LEGACY_GROUP_BUY: 'LEGACY_GROUP_BUY',
+} as const;
+
 export interface WishlistItemResponse {
-  groupBuyId: number;
+  /** PRODUCT=상품 찜 / LEGACY_GROUP_BUY=상품 연결이 없는 기존 공구 찜 */
+  targetType: WishlistItemResponseTargetType;
+  /**
+     * 상품 ID. LEGACY_GROUP_BUY이면 null
+     * @nullable
+     */
+  productId: number | null;
+  /**
+     * 기존 공구 ID. PRODUCT이면 null
+     * @nullable
+     */
+  groupBuyId: number | null;
   /**
      * 대표 썸네일 URL
      * @nullable
      */
   thumbnailUrl: string | null;
-  /** 마감 D-day (예: D-3 -> 3) */
-  dDay: number;
-  /** 마감 뱃지 문자열 (예: D-3) */
-  dDayLabel: string;
   storeName: string;
   /** 시/도 한글 라벨 */
   regionLabel: string;
   productName: string;
-  /** 픽업 날짜 원본 값 */
-  pickupDate: string;
-  /** 픽업 날짜 표시 문자열 */
-  pickupDateLabel: string;
-  /** 마감 일시 원본 값 */
-  deadline: string;
-  /** 마감 날짜 표시 문자열 */
-  deadlineLabel: string;
-  /** 달성률 % (0~100) */
-  achievementRate: number;
-  price: number;
-  /** 현재 참여 인원 수 */
-  currentParticipantCount: number;
-  /** 목표 참여 인원 수 */
-  targetParticipantCount: number;
+  /** 상품 단가 */
+  unitPrice: number;
+  /** 최소 구매 수량 */
+  minQuantity: number;
+  /** 상품 준비 기간 기준 픽업 시작일 */
+  pickupAvailableFrom: string;
+  /** 진행 중인 함께 사기 방 수. POPULAR 정렬 기준으로 사용 */
+  activeTogetherRoomCount: number;
   /** 찜 여부 */
   isWishlisted: boolean;
 }
@@ -1060,6 +1200,248 @@ export interface ApiResponseShareMeta {
   error: unknown | null;
 }
 
+export type ProductFeedItemStorageType = typeof ProductFeedItemStorageType[keyof typeof ProductFeedItemStorageType];
+
+
+export const ProductFeedItemStorageType = {
+  ROOM_TEMPERATURE: 'ROOM_TEMPERATURE',
+  REFRIGERATED: 'REFRIGERATED',
+  FROZEN: 'FROZEN',
+} as const;
+
+export interface ProductFeedStore {
+  storeId: number;
+  name: string;
+  region: string;
+  district: string;
+}
+
+/**
+ * @nullable
+ */
+export type ProductFeedItemUnavailableReason = typeof ProductFeedItemUnavailableReason[keyof typeof ProductFeedItemUnavailableReason] | null;
+
+
+export const ProductFeedItemUnavailableReason = {
+  PRODUCT_NOT_FOR_SALE: 'PRODUCT_NOT_FOR_SALE',
+  STORE_NOT_FOR_SALE: 'STORE_NOT_FOR_SALE',
+  NO_AVAILABLE_PICKUP_DATE: 'NO_AVAILABLE_PICKUP_DATE',
+} as const;
+
+export interface ProductFeedItem {
+  productId: number;
+  categoryCode: string;
+  name: string;
+  /** @nullable */
+  thumbnailUrl?: string | null;
+  unitPrice: number;
+  minQuantity: number;
+  maxQuantity: number;
+  storageType: ProductFeedItemStorageType;
+  store: ProductFeedStore;
+  /** @nullable */
+  earliestPickupDate?: string | null;
+  /** @nullable */
+  holidaySummary?: string | null;
+  isNew: boolean;
+  isWishlisted: boolean;
+  canPurchase: boolean;
+  /** @nullable */
+  unavailableReason?: ProductFeedItemUnavailableReason;
+  activeTogetherRoomCount: number;
+}
+
+export type ApiResponseProductFeedData = {
+  items: ProductFeedItem[];
+  /** @nullable */
+  nextCursor?: string | null;
+  hasNext: boolean;
+};
+
+export interface ApiResponseProductFeed {
+  success: boolean;
+  data: ApiResponseProductFeedData;
+  error: unknown | null;
+}
+
+export type ProductDetailStorageType = typeof ProductDetailStorageType[keyof typeof ProductDetailStorageType];
+
+
+export const ProductDetailStorageType = {
+  ROOM_TEMPERATURE: 'ROOM_TEMPERATURE',
+  REFRIGERATED: 'REFRIGERATED',
+  FROZEN: 'FROZEN',
+} as const;
+
+export type ProductDetailPickupHolidaysItemType = typeof ProductDetailPickupHolidaysItemType[keyof typeof ProductDetailPickupHolidaysItemType];
+
+
+export const ProductDetailPickupHolidaysItemType = {
+  REGULAR: 'REGULAR',
+  TEMPORARY: 'TEMPORARY',
+} as const;
+
+/**
+ * @nullable
+ */
+export type ProductDetailUnavailableReason = typeof ProductDetailUnavailableReason[keyof typeof ProductDetailUnavailableReason] | null;
+
+
+export const ProductDetailUnavailableReason = {
+  PRODUCT_NOT_FOR_SALE: 'PRODUCT_NOT_FOR_SALE',
+  STORE_NOT_FOR_SALE: 'STORE_NOT_FOR_SALE',
+  NO_AVAILABLE_PICKUP_DATE: 'NO_AVAILABLE_PICKUP_DATE',
+} as const;
+
+export type ProductDetailStore = {
+  storeId: number;
+  name: string;
+  region: string;
+  district: string;
+  address: string;
+  /** @nullable */
+  phoneNumber?: string | null;
+  /** @nullable */
+  placeId?: string | null;
+};
+
+export type ProductDetailPickupAvailableDatesItemTimeSlotsItem = {
+  startTime: string;
+  endTime: string;
+};
+
+export type ProductDetailPickupAvailableDatesItem = {
+  date: string;
+  timeSlots: ProductDetailPickupAvailableDatesItemTimeSlotsItem[];
+};
+
+export type ProductDetailPickupHolidaysItem = {
+  type: ProductDetailPickupHolidaysItemType;
+  /** @nullable */
+  dayOfWeek?: number | null;
+  /** @nullable */
+  date?: string | null;
+  /** @nullable */
+  reason?: string | null;
+};
+
+export type ProductDetailPickup = {
+  preparationDays: number;
+  availableFrom: string;
+  availableUntil: string;
+  availableDates: ProductDetailPickupAvailableDatesItem[];
+  holidays: ProductDetailPickupHolidaysItem[];
+};
+
+export interface ProductDetail {
+  productId: number;
+  categoryCode: string;
+  name: string;
+  description: string;
+  /** @nullable */
+  thumbnailUrl?: string | null;
+  imageUrls: string[];
+  unitPrice: number;
+  minQuantity: number;
+  maxQuantity: number;
+  storageType: ProductDetailStorageType;
+  store: ProductDetailStore;
+  pickup: ProductDetailPickup;
+  isWishlisted: boolean;
+  canPurchase: boolean;
+  /** @nullable */
+  unavailableReason?: ProductDetailUnavailableReason;
+}
+
+export interface ApiResponseProductDetail {
+  success: boolean;
+  data: ProductDetail;
+  error: unknown | null;
+}
+
+export type ApiResponseProductShareData = {
+  productId: number;
+  productName: string;
+  storeName: string;
+  /** @nullable */
+  imageUrl?: string | null;
+  shareUrl: string;
+};
+
+export interface ApiResponseProductShare {
+  success: boolean;
+  data: ApiResponseProductShareData;
+  error: unknown | null;
+}
+
+export type ApiResponseHomeTogetherStatusDataTodayPickupsItemRole = typeof ApiResponseHomeTogetherStatusDataTodayPickupsItemRole[keyof typeof ApiResponseHomeTogetherStatusDataTodayPickupsItemRole];
+
+
+export const ApiResponseHomeTogetherStatusDataTodayPickupsItemRole = {
+  ORGANIZER: 'ORGANIZER',
+  PARTICIPANT: 'PARTICIPANT',
+} as const;
+
+export type ApiResponseHomeTogetherStatusDataTodayPickupsItem = {
+  roomId: number;
+  role: ApiResponseHomeTogetherStatusDataTodayPickupsItemRole;
+  productName: string;
+  quantity: number;
+  storeName: string;
+  pickupDate: string;
+  pickupTimeStart: string;
+  pickupTimeEnd: string;
+  canOpenQr: boolean;
+};
+
+export type ApiResponseHomeTogetherStatusDataRoomsItemRole = typeof ApiResponseHomeTogetherStatusDataRoomsItemRole[keyof typeof ApiResponseHomeTogetherStatusDataRoomsItemRole];
+
+
+export const ApiResponseHomeTogetherStatusDataRoomsItemRole = {
+  ORGANIZER: 'ORGANIZER',
+  PARTICIPANT: 'PARTICIPANT',
+} as const;
+
+export type ApiResponseHomeTogetherStatusDataRoomsItemNextAction = typeof ApiResponseHomeTogetherStatusDataRoomsItemNextAction[keyof typeof ApiResponseHomeTogetherStatusDataRoomsItemNextAction];
+
+
+export const ApiResponseHomeTogetherStatusDataRoomsItemNextAction = {
+  NONE: 'NONE',
+  PAY: 'PAY',
+  TRANSFER: 'TRANSFER',
+  PICKUP: 'PICKUP',
+} as const;
+
+export type ApiResponseHomeTogetherStatusDataRoomsItem = {
+  roomId: number;
+  role: ApiResponseHomeTogetherStatusDataRoomsItemRole;
+  /** @nullable */
+  productId?: number | null;
+  productName: string;
+  storeName: string;
+  currentQuantity: number;
+  minQuantity: number;
+  maxQuantity: number;
+  paymentDeadlineAt: string;
+  nextAction: ApiResponseHomeTogetherStatusDataRoomsItemNextAction;
+};
+
+export type ApiResponseHomeTogetherStatusData = {
+  hasActiveRooms: boolean;
+  showTogetherRoomModule: boolean;
+  showFirstVisitGuide: boolean;
+  togetherTabBadgeCount: number;
+  isTodayPickupLeader: boolean;
+  todayPickups: ApiResponseHomeTogetherStatusDataTodayPickupsItem[];
+  rooms: ApiResponseHomeTogetherStatusDataRoomsItem[];
+};
+
+export interface ApiResponseHomeTogetherStatus {
+  success: boolean;
+  data: ApiResponseHomeTogetherStatusData;
+  error: unknown | null;
+}
+
 export interface GroupBuyRequestCreate {
   /** @maxLength 100 */
   storeName: string;
@@ -1099,10 +1481,6 @@ export interface GroupBuyRequestCreate {
   longitude?: number | null;
   /** @maxLength 100 */
   productName: string;
-  /** @minimum 1 */
-  desiredQuantity: number;
-  /** 오늘 이후 날짜 */
-  desiredPickupDate: string;
   /**
      * @maxLength 500
      * @nullable
@@ -1121,28 +1499,30 @@ export interface ApiResponseRequestId {
 }
 
 /**
- * IN_REVIEW=검토 중 / IN_CONTACT=매장 컨택 중 /
-OPENED=공구 개설 완료 / REJECTED=개설 불가
+ * REQUEST_RECEIVED=요청 접수 / IN_REVIEW=검토 중 /
+STORE_CONFIRMING=매장 확인 중 / COMPLETED=입점 완료 / UNAVAILABLE=입점 불가
 
  */
 export type GroupBuyRequestDetailStatus = typeof GroupBuyRequestDetailStatus[keyof typeof GroupBuyRequestDetailStatus];
 
 
 export const GroupBuyRequestDetailStatus = {
+  REQUEST_RECEIVED: 'REQUEST_RECEIVED',
   IN_REVIEW: 'IN_REVIEW',
-  IN_CONTACT: 'IN_CONTACT',
-  OPENED: 'OPENED',
-  REJECTED: 'REJECTED',
+  STORE_CONFIRMING: 'STORE_CONFIRMING',
+  COMPLETED: 'COMPLETED',
+  UNAVAILABLE: 'UNAVAILABLE',
 } as const;
 
 export type GroupBuyRequestDetailStatusHistoryItemStatus = typeof GroupBuyRequestDetailStatusHistoryItemStatus[keyof typeof GroupBuyRequestDetailStatusHistoryItemStatus];
 
 
 export const GroupBuyRequestDetailStatusHistoryItemStatus = {
+  REQUEST_RECEIVED: 'REQUEST_RECEIVED',
   IN_REVIEW: 'IN_REVIEW',
-  IN_CONTACT: 'IN_CONTACT',
-  OPENED: 'OPENED',
-  REJECTED: 'REJECTED',
+  STORE_CONFIRMING: 'STORE_CONFIRMING',
+  COMPLETED: 'COMPLETED',
+  UNAVAILABLE: 'UNAVAILABLE',
 } as const;
 
 export type GroupBuyRequestDetailStatusHistoryItem = {
@@ -1167,21 +1547,19 @@ export interface GroupBuyRequestDetail {
   /** @nullable */
   longitude?: number | null;
   productName: string;
-  desiredQuantity: number;
-  desiredPickupDate: string;
   /** @nullable */
   additionalNote?: string | null;
-  /** IN_REVIEW=검토 중 / IN_CONTACT=매장 컨택 중 /
-  OPENED=공구 개설 완료 / REJECTED=개설 불가
+  /** REQUEST_RECEIVED=요청 접수 / IN_REVIEW=검토 중 /
+  STORE_CONFIRMING=매장 확인 중 / COMPLETED=입점 완료 / UNAVAILABLE=입점 불가
    */
   status: GroupBuyRequestDetailStatus;
   /**
-     * status=REJECTED 시 노출
+     * status=UNAVAILABLE 시 노출
      * @nullable
      */
   rejectionReason: string | null;
   /**
-     * status=OPENED 시 개설된 공구 id
+     * status=COMPLETED 시 개설된 공구 id
      * @nullable
      */
   openedGroupBuyId: number | null;
@@ -1208,8 +1586,6 @@ export type ApiResponseWishlistPageData = {
   totalPages: number;
   number: number;
   size: number;
-  /** 마감 24시간 이내 건수 (0이면 배너 미노출) */
-  urgentCount: number;
 };
 
 export interface ApiResponseWishlistPage {
@@ -1714,6 +2090,55 @@ export const NotificationType = {
   REQUEST: 'REQUEST',
 } as const;
 
+/**
+ * 소비자 알림 탭 분류. 사장님 알림은 null
+ * @nullable
+ */
+export type NotificationTab = typeof NotificationTab[keyof typeof NotificationTab] | null;
+
+
+export const NotificationTab = {
+  TOGETHER: 'TOGETHER',
+  SETTLEMENT: 'SETTLEMENT',
+  PICKUP: 'PICKUP',
+  WISH: 'WISH',
+} as const;
+
+/**
+ * 알림 카드에서 바로 실행할 수 있는 인라인 액션
+ */
+export type NotificationActionType = typeof NotificationActionType[keyof typeof NotificationActionType];
+
+
+export const NotificationActionType = {
+  VIEW_ROOM: 'VIEW_ROOM',
+  INVITE: 'INVITE',
+  PAY: 'PAY',
+  TRANSFER: 'TRANSFER',
+  OPEN_QR: 'OPEN_QR',
+  CONFIRM_RECEIPT: 'CONFIRM_RECEIPT',
+} as const;
+
+/**
+ * 버튼 노출 문구
+ */
+export type NotificationActionLabel = typeof NotificationActionLabel[keyof typeof NotificationActionLabel];
+
+
+export const NotificationActionLabel = {
+  방_보기: '방 보기',
+  초대하기: '초대하기',
+  결제하기: '결제하기',
+  송금하기: '송금하기',
+  QR_열기: 'QR 열기',
+  받았어요: '받았어요',
+} as const;
+
+/**
+ * 액션 실행 대상 식별자
+ */
+export type NotificationActionDeeplinkParams = {[key: string]: string};
+
 export type NotificationDeeplinkType = typeof NotificationDeeplinkType[keyof typeof NotificationDeeplinkType];
 
 
@@ -1722,6 +2147,47 @@ export const NotificationDeeplinkType = {
   GROUPBUY_DETAIL: 'GROUPBUY_DETAIL',
   MY_APPLYING: 'MY_APPLYING',
   REQUEST_STATUS: 'REQUEST_STATUS',
+} as const;
+
+export interface NotificationAction {
+  type: NotificationActionType;
+  /** 버튼 노출 문구 */
+  label: NotificationActionLabel;
+  deeplinkType: NotificationDeeplinkType;
+  /** 액션 실행 대상 식별자 */
+  deeplinkParams: NotificationActionDeeplinkParams;
+}
+
+/**
+ * 기능명세서 기준 소비자 알림 발생 시나리오. 사장님 알림은 `scenario`을 사용하지 않는다.
+`WISH_DEADLINE_MINUS_3_DAYS`, `WISH_DEADLINE_MINUS_1_DAY`는 동일 이름의 WISH 트리거와 매핑된다.
+`WISH_TARGET_ACHIEVED`는 `WISH_TARGET_ACHIEVED_IMMEDIATE` 트리거와 매핑된다.
+
+ * @nullable
+ */
+export type NotificationScenario = typeof NotificationScenario[keyof typeof NotificationScenario] | null;
+
+
+export const NotificationScenario = {
+  NEW_PARTICIPANT: 'NEW_PARTICIPANT',
+  MINIMUM_QUANTITY_REACHED: 'MINIMUM_QUANTITY_REACHED',
+  MAXIMUM_QUANTITY_REACHED: 'MAXIMUM_QUANTITY_REACHED',
+  BELOW_MINIMUM_AFTER_CANCELLATION: 'BELOW_MINIMUM_AFTER_CANCELLATION',
+  PAYMENT_DEADLINE_DAY_BEFORE: 'PAYMENT_DEADLINE_DAY_BEFORE',
+  PAYMENT_DEADLINE_SAME_DAY: 'PAYMENT_DEADLINE_SAME_DAY',
+  ROOM_AUTO_CLOSED: 'ROOM_AUTO_CLOSED',
+  ORGANIZER_PAYMENT_COMPLETED: 'ORGANIZER_PAYMENT_COMPLETED',
+  ROOM_LOCKED: 'ROOM_LOCKED',
+  TRANSFER_CONFIRMED: 'TRANSFER_CONFIRMED',
+  SETTLEMENT_REQUEST_REMINDER: 'SETTLEMENT_REQUEST_REMINDER',
+  PICKUP_SCHEDULE_CHANGED: 'PICKUP_SCHEDULE_CHANGED',
+  PICKUP_DAY_BEFORE: 'PICKUP_DAY_BEFORE',
+  PICKUP_SAME_DAY: 'PICKUP_SAME_DAY',
+  RECEIVE_GUIDE: 'RECEIVE_GUIDE',
+  STORE_REQUEST_RESULT: 'STORE_REQUEST_RESULT',
+  WISH_DEADLINE_MINUS_3_DAYS: 'WISH_DEADLINE_MINUS_3_DAYS',
+  WISH_DEADLINE_MINUS_1_DAY: 'WISH_DEADLINE_MINUS_1_DAY',
+  WISH_TARGET_ACHIEVED: 'WISH_TARGET_ACHIEVED',
 } as const;
 
 /**
@@ -1799,6 +2265,8 @@ export type NotificationItemResponseDeeplinkParams = {[key: string]: string};
 export interface NotificationItemResponse {
   id: number;
   type: NotificationType;
+  tab?: NotificationTab | null;
+  scenario?: NotificationScenario | null;
   title: string;
   /** 알림 본문 요약 */
   body: string;
@@ -1811,6 +2279,8 @@ export interface NotificationItemResponse {
   triggerType?: NotificationTriggerType | null;
   /** 딥링크 파라미터. PICKUP_GUIDE는 participationId, GROUPBUY_DETAIL/MY_APPLYING은 groupBuyId, REQUEST_STATUS는 requestId를 사용합니다. */
   deeplinkParams: NotificationItemResponseDeeplinkParams;
+  /** 인라인 액션이 없는 알림은 null */
+  action?: NotificationAction | null;
   section: NotificationSection;
 }
 
@@ -1951,19 +2421,17 @@ export type ApiResponseMypageGroupBuyRequestListDataItemStatus = typeof ApiRespo
 
 
 export const ApiResponseMypageGroupBuyRequestListDataItemStatus = {
-  SUBMITTED: 'SUBMITTED',
+  REQUEST_RECEIVED: 'REQUEST_RECEIVED',
   IN_REVIEW: 'IN_REVIEW',
-  IN_CONTACT: 'IN_CONTACT',
-  OPENED: 'OPENED',
-  REJECTED: 'REJECTED',
+  STORE_CONFIRMING: 'STORE_CONFIRMING',
+  COMPLETED: 'COMPLETED',
+  UNAVAILABLE: 'UNAVAILABLE',
 } as const;
 
 export type ApiResponseMypageGroupBuyRequestListDataItem = {
   productName: string;
   status: ApiResponseMypageGroupBuyRequestListDataItemStatus;
   storeName: string;
-  desiredPickupDate: string;
-  desiredQuantity: number;
   requestId: number;
 };
 
@@ -3139,18 +3607,17 @@ export type ApiResponseAdminRequestPageDataContentItemStatus = typeof ApiRespons
 
 
 export const ApiResponseAdminRequestPageDataContentItemStatus = {
+  REQUEST_RECEIVED: 'REQUEST_RECEIVED',
   IN_REVIEW: 'IN_REVIEW',
-  IN_CONTACT: 'IN_CONTACT',
-  OPENED: 'OPENED',
-  REJECTED: 'REJECTED',
+  STORE_CONFIRMING: 'STORE_CONFIRMING',
+  COMPLETED: 'COMPLETED',
+  UNAVAILABLE: 'UNAVAILABLE',
 } as const;
 
 export type ApiResponseAdminRequestPageDataContentItem = {
   requestId: number;
   storeName: string;
   productName: string;
-  desiredQuantity: number;
-  desiredPickupDate: string;
   status: ApiResponseAdminRequestPageDataContentItemStatus;
   requesterId: number;
   /** @nullable */
@@ -3217,20 +3684,22 @@ export type ApiResponseAdminRequestDetailDataStatus = typeof ApiResponseAdminReq
 
 
 export const ApiResponseAdminRequestDetailDataStatus = {
+  REQUEST_RECEIVED: 'REQUEST_RECEIVED',
   IN_REVIEW: 'IN_REVIEW',
-  IN_CONTACT: 'IN_CONTACT',
-  OPENED: 'OPENED',
-  REJECTED: 'REJECTED',
+  STORE_CONFIRMING: 'STORE_CONFIRMING',
+  COMPLETED: 'COMPLETED',
+  UNAVAILABLE: 'UNAVAILABLE',
 } as const;
 
 export type ApiResponseAdminRequestDetailDataStatusHistoryItemStatus = typeof ApiResponseAdminRequestDetailDataStatusHistoryItemStatus[keyof typeof ApiResponseAdminRequestDetailDataStatusHistoryItemStatus];
 
 
 export const ApiResponseAdminRequestDetailDataStatusHistoryItemStatus = {
+  REQUEST_RECEIVED: 'REQUEST_RECEIVED',
   IN_REVIEW: 'IN_REVIEW',
-  IN_CONTACT: 'IN_CONTACT',
-  OPENED: 'OPENED',
-  REJECTED: 'REJECTED',
+  STORE_CONFIRMING: 'STORE_CONFIRMING',
+  COMPLETED: 'COMPLETED',
+  UNAVAILABLE: 'UNAVAILABLE',
 } as const;
 
 export type ApiResponseAdminRequestDetailDataStatusHistoryItem = {
@@ -3255,8 +3724,6 @@ export type ApiResponseAdminRequestDetailData = {
   /** @nullable */
   longitude?: number | null;
   productName: string;
-  desiredQuantity: number;
-  desiredPickupDate: string;
   /** @nullable */
   additionalNote?: string | null;
   status: ApiResponseAdminRequestDetailDataStatus;
@@ -3279,22 +3746,23 @@ export type AdminRequestStatusUpdateTargetStatus = typeof AdminRequestStatusUpda
 
 
 export const AdminRequestStatusUpdateTargetStatus = {
+  REQUEST_RECEIVED: 'REQUEST_RECEIVED',
   IN_REVIEW: 'IN_REVIEW',
-  IN_CONTACT: 'IN_CONTACT',
-  OPENED: 'OPENED',
-  REJECTED: 'REJECTED',
+  STORE_CONFIRMING: 'STORE_CONFIRMING',
+  COMPLETED: 'COMPLETED',
+  UNAVAILABLE: 'UNAVAILABLE',
 } as const;
 
 export interface AdminRequestStatusUpdate {
   targetStatus: AdminRequestStatusUpdateTargetStatus;
   /**
-     * targetStatus=REJECTED 시 필수
+     * targetStatus=UNAVAILABLE 시 필수
      * @maxLength 500
      * @nullable
      */
   rejectionReason?: string | null;
   /**
-     * targetStatus=OPENED 시 필수. 실제 개설된 공구 id이며 존재 검증 후 개설 알림 발송에 사용
+     * targetStatus=COMPLETED 시 필수. 실제 개설된 공구 id이며 존재 검증 후 개설 알림 발송에 사용
      * @nullable
      */
   openedGroupBuyId?: number | null;
@@ -3403,8 +3871,8 @@ export type ApiResponseAdminGroupBuyRequestActionDataStatus = typeof ApiResponse
 
 
 export const ApiResponseAdminGroupBuyRequestActionDataStatus = {
-  OPENED: 'OPENED',
-  REJECTED: 'REJECTED',
+  COMPLETED: 'COMPLETED',
+  UNAVAILABLE: 'UNAVAILABLE',
 } as const;
 
 export type ApiResponseAdminGroupBuyRequestActionData = {
@@ -4397,6 +4865,1309 @@ export interface ApiResponseImageDelete {
 }
 
 /**
+ * 함께 사기 방 상태
+ */
+export type TogetherBuyRoomStatus = typeof TogetherBuyRoomStatus[keyof typeof TogetherBuyRoomStatus];
+
+
+export const TogetherBuyRoomStatus = {
+  RECRUITING: 'RECRUITING',
+  READY_TO_PAY: 'READY_TO_PAY',
+  LOCKED: 'LOCKED',
+  PAID: 'PAID',
+  SETTLING: 'SETTLING',
+  PICKUP_READY: 'PICKUP_READY',
+  COMPLETED: 'COMPLETED',
+  CLOSED_FAILED: 'CLOSED_FAILED',
+  CLOSED_BY_ORGANIZER: 'CLOSED_BY_ORGANIZER',
+  CLOSED_BY_STORE: 'CLOSED_BY_STORE',
+} as const;
+
+export type TogetherBuyParticipantRole = typeof TogetherBuyParticipantRole[keyof typeof TogetherBuyParticipantRole];
+
+
+export const TogetherBuyParticipantRole = {
+  ORGANIZER: 'ORGANIZER',
+  PARTICIPANT: 'PARTICIPANT',
+} as const;
+
+/**
+ * 방 참여 및 수령 상태
+ */
+export type TogetherBuyParticipationStatus = typeof TogetherBuyParticipationStatus[keyof typeof TogetherBuyParticipationStatus];
+
+
+export const TogetherBuyParticipationStatus = {
+  JOINED: 'JOINED',
+  CANCELLED: 'CANCELLED',
+  CONFIRMED: 'CONFIRMED',
+  EXCLUDED: 'EXCLUDED',
+  UNPAID: 'UNPAID',
+  RECEIVED: 'RECEIVED',
+} as const;
+
+export type TogetherBuyConfirmationStatus = typeof TogetherBuyConfirmationStatus[keyof typeof TogetherBuyConfirmationStatus];
+
+
+export const TogetherBuyConfirmationStatus = {
+  NOT_REQUESTED: 'NOT_REQUESTED',
+  PENDING: 'PENDING',
+  CONFIRMED: 'CONFIRMED',
+  DECLINED: 'DECLINED',
+  EXCLUDED: 'EXCLUDED',
+} as const;
+
+/**
+ * v2 함께 사기 탭 구간
+ */
+export type TogetherBuyMyPageSegment = typeof TogetherBuyMyPageSegment[keyof typeof TogetherBuyMyPageSegment];
+
+
+export const TogetherBuyMyPageSegment = {
+  IN_PROGRESS: 'IN_PROGRESS',
+  PICKUP: 'PICKUP',
+  COMPLETED_OR_CANCELLED: 'COMPLETED_OR_CANCELLED',
+} as const;
+
+/**
+ * @nullable
+ */
+export type StorePickupDateAvailabilityUnavailableReason = typeof StorePickupDateAvailabilityUnavailableReason[keyof typeof StorePickupDateAvailabilityUnavailableReason] | null;
+
+
+export const StorePickupDateAvailabilityUnavailableReason = {
+  PAST_DATE: 'PAST_DATE',
+  PREPARATION_PERIOD: 'PREPARATION_PERIOD',
+  MAX_LEAD_DAYS: 'MAX_LEAD_DAYS',
+  REGULAR_HOLIDAY: 'REGULAR_HOLIDAY',
+  TEMPORARY_HOLIDAY: 'TEMPORARY_HOLIDAY',
+  NO_ACTIVE_SLOT: 'NO_ACTIVE_SLOT',
+  FULL: 'FULL',
+} as const;
+
+/**
+ * @nullable
+ */
+export type StorePickupSlotAvailabilityUnavailableReason = typeof StorePickupSlotAvailabilityUnavailableReason[keyof typeof StorePickupSlotAvailabilityUnavailableReason] | null;
+
+
+export const StorePickupSlotAvailabilityUnavailableReason = {
+  STORE_CLOSED: 'STORE_CLOSED',
+  FULL: 'FULL',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface StorePickupSlotAvailability {
+  startTime: string;
+  endTime: string;
+  selectable: boolean;
+  /** @nullable */
+  unavailableReason?: StorePickupSlotAvailabilityUnavailableReason;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  remainingQuantity?: number | null;
+}
+
+export interface StorePickupDateAvailability {
+  date: string;
+  selectable: boolean;
+  /** @nullable */
+  unavailableReason?: StorePickupDateAvailabilityUnavailableReason;
+  /**
+     * 선택 가능일이면 픽업일에서 준비 기간을 뺀 날 23:59이다.
+     * @nullable
+     */
+  paymentDeadline: string | null;
+  /** 결제 마감일이 오늘이어서 즉시 결제 주의 문구를 보여야 하는지 여부 */
+  sameDayPaymentWarning: boolean;
+  slots: StorePickupSlotAvailability[];
+}
+
+export interface StorePickupAvailability {
+  storeId: number;
+  /**
+     * 선택일 이전에 확보해야 하는 준비일 수
+     * @minimum 0
+     */
+  preparationDays: number;
+  /**
+     * 오늘부터 선택할 수 있는 최대 선행일 수
+     * @minimum 1
+     */
+  maxAdvanceDays: number;
+  dates: StorePickupDateAvailability[];
+}
+
+export interface ApiResponseStorePickupAvailability {
+  success: boolean;
+  data: StorePickupAvailability;
+  error: unknown | null;
+}
+
+export interface StoreBusinessHour {
+  /**
+     * 월=1, 일=7
+     * @minimum 1
+     * @maximum 7
+     */
+  dayOfWeek: number;
+  isClosed: boolean;
+  /** @nullable */
+  openTime?: string | null;
+  /** @nullable */
+  closeTime?: string | null;
+}
+
+export type StoreHolidaySource = typeof StoreHolidaySource[keyof typeof StoreHolidaySource];
+
+
+export const StoreHolidaySource = {
+  NAVER: 'NAVER',
+  ADMIN: 'ADMIN',
+  OWNER: 'OWNER',
+} as const;
+
+export interface StoreHoliday {
+  date: string;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  reason?: string | null;
+  source: StoreHolidaySource;
+}
+
+export interface StorePickupTimeSlot {
+  /**
+     * @minimum 1
+     * @maximum 7
+     */
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  active: boolean;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  slotCapacity?: number | null;
+}
+
+export interface StorePickupPolicy {
+  storeId: number;
+  /** @minimum 0 */
+  preparationDays: number;
+  /** @minimum 1 */
+  maxAdvanceDays: number;
+  businessHours: StoreBusinessHour[];
+  holidays: StoreHoliday[];
+  timeSlots: StorePickupTimeSlot[];
+}
+
+export interface StorePickupPolicyUpdateRequest {
+  /** @minimum 0 */
+  preparationDays: number;
+  /** @minimum 1 */
+  maxAdvanceDays: number;
+  /**
+     * @minItems 7
+     * @maxItems 7
+     */
+  businessHours: StoreBusinessHour[];
+  holidays: StoreHoliday[];
+  timeSlots: StorePickupTimeSlot[];
+}
+
+export interface ApiResponseStorePickupPolicy {
+  success: boolean;
+  data: StorePickupPolicy;
+  error: unknown | null;
+}
+
+export interface TogetherBuyRoomCreateRequest {
+  storeId: number;
+  /** 매장 상품 설정 식별자. 단가와 최소·최대 수량은 서버가 이 값으로 조회한다. */
+  storeProductId: number;
+  pickupDate: string;
+  pickupSlotStart: string;
+  pickupSlotEnd: string;
+  /** @minimum 1 */
+  organizerQuantity: number;
+  /** 재판매 금지 동의. true만 허용한다. */
+  resaleProhibitionAgreed: true;
+  /** true면 총대 단독 구매 방이며 초대·참여를 받지 않는다. */
+  isSoloRoom: boolean;
+}
+
+export interface TogetherBuyRoomUpdateRequest {
+  /** @minimum 1 */
+  organizerQuantity?: number;
+  pickupDate?: string;
+}
+
+export interface TogetherBuyPickupScheduleChangeRequest {
+  pickupDate: string;
+  pickupSlotStart: string;
+  pickupSlotEnd: string;
+}
+
+export interface TogetherBuyPickup {
+  date: string;
+  slotStart: string;
+  slotEnd: string;
+  address: string;
+  /** @nullable */
+  mapUrl?: string | null;
+  /** @nullable */
+  phoneNumber?: string | null;
+}
+
+export interface TogetherBuyPickupScheduleChange {
+  groupBuyId: number;
+  pickup: TogetherBuyPickup;
+  paymentDeadline: string;
+}
+
+export interface ApiResponseTogetherBuyPickupScheduleChange {
+  success: boolean;
+  data: TogetherBuyPickupScheduleChange;
+  error: unknown | null;
+}
+
+export type TogetherBuyRoomDissolutionStatus = typeof TogetherBuyRoomDissolutionStatus[keyof typeof TogetherBuyRoomDissolutionStatus];
+
+
+export const TogetherBuyRoomDissolutionStatus = {
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface TogetherBuyRoomDissolution {
+  groupBuyId: number;
+  status: TogetherBuyRoomDissolutionStatus;
+  dissolvedAt: string;
+}
+
+export interface ApiResponseTogetherBuyRoomDissolution {
+  success: boolean;
+  data: TogetherBuyRoomDissolution;
+  error: unknown | null;
+}
+
+export interface TogetherBuyWaiting {
+  groupBuyId: number;
+  quantity: number;
+  amount: number;
+  pickupDate: string;
+  pickupTimeStart: string;
+  pickupTimeEnd: string;
+  status: string;
+  totalQuantity: number;
+  minQuantity: number;
+  maxQuantity: number;
+  /** 매장 정책 변경으로 기존 픽업 일정의 변경이 필요한지 여부 */
+  pickupScheduleChangeRequired: boolean;
+  /** @nullable */
+  paymentDeadline?: string | null;
+}
+
+export interface ApiResponseTogetherBuyWaiting {
+  success: boolean;
+  data: TogetherBuyWaiting;
+  error: unknown | null;
+}
+
+/**
+ * OPEN은 정상 진입 가능 상태이고, 나머지는 상태 안내 화면을 노출해야 하는 상태다.
+ */
+export type TogetherBuyRoomEntryEntryStatus = typeof TogetherBuyRoomEntryEntryStatus[keyof typeof TogetherBuyRoomEntryEntryStatus];
+
+
+export const TogetherBuyRoomEntryEntryStatus = {
+  OPEN: 'OPEN',
+  FULL: 'FULL',
+  PAYMENT_LOCKED: 'PAYMENT_LOCKED',
+  EXPIRED: 'EXPIRED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export type TogetherBuyRoomEntryAlternativeActionsItem = typeof TogetherBuyRoomEntryAlternativeActionsItem[keyof typeof TogetherBuyRoomEntryAlternativeActionsItem];
+
+
+export const TogetherBuyRoomEntryAlternativeActionsItem = {
+  CREATE_TOGETHER_BUY: 'CREATE_TOGETHER_BUY',
+  BUY_ALONE: 'BUY_ALONE',
+} as const;
+
+export interface TogetherBuyRoomEntry {
+  groupBuyId: number;
+  /** OPEN은 정상 진입 가능 상태이고, 나머지는 상태 안내 화면을 노출해야 하는 상태다. */
+  entryStatus: TogetherBuyRoomEntryEntryStatus;
+  /** 상태 안내 화면에서 노출할 대체 행동 CTA다. OPEN이면 빈 배열이다. */
+  alternativeActions: TogetherBuyRoomEntryAlternativeActionsItem[];
+}
+
+export interface ApiResponseTogetherBuyRoomEntry {
+  success: boolean;
+  data: TogetherBuyRoomEntry;
+  error: unknown | null;
+  pickupSlotStart?: string;
+  pickupSlotEnd?: string;
+}
+
+export interface TogetherBuyOrganizer {
+  userId: number;
+  nickname: string;
+  /**
+     * 총대 완료 방 수. 신고 누적은 본인 외에 공개하지 않는다.
+     * @minimum 0
+     */
+  completedRoomCount: number;
+}
+
+export interface TogetherBuyStore {
+  storeId: number;
+  name: string;
+  address: string;
+  /** @nullable */
+  phoneNumber?: string | null;
+  /** @nullable */
+  latitude?: number | null;
+  /** @nullable */
+  longitude?: number | null;
+  /** @nullable */
+  thumbnailUrl?: string | null;
+}
+
+export interface TogetherBuyProduct {
+  storeProductId: number;
+  name: string;
+  /** @nullable */
+  imageUrl?: string | null;
+  /** @minimum 0 */
+  unitPrice: number;
+  /** @minimum 1 */
+  minQuantity: number;
+  /** @minimum 1 */
+  maxQuantity: number;
+}
+
+export interface TogetherBuyProgress {
+  status: TogetherBuyRoomStatus;
+  /** @minimum 0 */
+  totalQuantity: number;
+  /** @minimum 1 */
+  minQuantity: number;
+  /** @minimum 1 */
+  maxQuantity: number;
+  /** @minimum 0 */
+  remainingQuantity: number;
+  /** @minimum 0 */
+  participantCount: number;
+  /** 최소 수량 충족 및 총대 권한이 있으면 true */
+  canRequestConfirmation: boolean;
+}
+
+export interface TogetherBuyAvailableActions {
+  canJoin: boolean;
+  canUpdateParticipation: boolean;
+  canCancelParticipation: boolean;
+  canRequestConfirmation: boolean;
+  canPay: boolean;
+  canSettle: boolean;
+  canViewPickupQr: boolean;
+}
+
+export interface TogetherBuyMyParticipation {
+  /** @nullable */
+  participationId?: number | null;
+  role: TogetherBuyParticipantRole;
+  status: TogetherBuyParticipationStatus;
+  /** @minimum 1 */
+  quantity: number;
+  /** 단가 × 수량의 스냅샷 금액 */
+  productAmount: number;
+  confirmationStatus: TogetherBuyConfirmationStatus;
+  /** @nullable */
+  receivedAt?: string | null;
+}
+
+export interface TogetherBuyRoom {
+  groupBuyId: number;
+  status: TogetherBuyRoomStatus;
+  organizer: TogetherBuyOrganizer;
+  store: TogetherBuyStore;
+  product: TogetherBuyProduct;
+  pickup: TogetherBuyPickup;
+  progress: TogetherBuyProgress;
+  paymentDeadline: string;
+  /** @nullable */
+  confirmationDeadline?: string | null;
+  isSoloRoom: boolean;
+  resaleProhibitionAgreed: boolean;
+  /** 비로그인 또는 미참여자면 null */
+  myParticipation?: TogetherBuyMyParticipation | null;
+  availableActions: TogetherBuyAvailableActions;
+  createdAt: string;
+}
+
+export interface ApiResponseTogetherBuyRoom {
+  success: boolean;
+  data: TogetherBuyRoom;
+  error: unknown | null;
+}
+
+export type TogetherBuyRoomCreatedStatus = typeof TogetherBuyRoomCreatedStatus[keyof typeof TogetherBuyRoomCreatedStatus];
+
+
+export const TogetherBuyRoomCreatedStatus = {
+  RECRUITING: 'RECRUITING',
+} as const;
+
+export type TogetherBuyRoomCreatedOrganizer = {
+  userId: number;
+  /** @nullable */
+  nickname: string | null;
+};
+
+export type TogetherBuyRoomCreatedStore = {
+  storeId: number;
+  name: string;
+  address: string;
+  /** @nullable */
+  phoneNumber?: string | null;
+};
+
+export type TogetherBuyRoomCreatedProduct = {
+  storeProductId: number;
+  name: string;
+  /** @minimum 0 */
+  unitPrice: number;
+  /** @minimum 1 */
+  minQuantity: number;
+  /** @minimum 1 */
+  maxQuantity: number;
+};
+
+export type TogetherBuyRoomCreatedPickup = {
+  date: string;
+  slotStart: string;
+  slotEnd: string;
+  address: string;
+};
+
+export type TogetherBuyRoomCreatedProgress = {
+  /** @minimum 1 */
+  totalQuantity: number;
+  /** @minimum 1 */
+  minQuantity: number;
+  /** @minimum 1 */
+  maxQuantity: number;
+  /** @minimum 0 */
+  remainingQuantity: number;
+};
+
+export interface TogetherBuyRoomCreated {
+  groupBuyId: number;
+  status: TogetherBuyRoomCreatedStatus;
+  organizer: TogetherBuyRoomCreatedOrganizer;
+  store: TogetherBuyRoomCreatedStore;
+  product: TogetherBuyRoomCreatedProduct;
+  pickup: TogetherBuyRoomCreatedPickup;
+  progress: TogetherBuyRoomCreatedProgress;
+  paymentDeadline: string;
+  isSoloRoom: boolean;
+  resaleProhibitionAgreed: boolean;
+  createdAt: string;
+}
+
+export interface ApiResponseTogetherBuyRoomCreated {
+  success: boolean;
+  data: TogetherBuyRoomCreated;
+  error: unknown | null;
+}
+
+export interface ApiResponseTogetherBuyProgress {
+  success: boolean;
+  data: TogetherBuyProgress;
+  error: unknown | null;
+}
+
+export interface TogetherBuyParticipationUpsertRequest {
+  /** @minimum 1 */
+  quantity: number;
+}
+
+export interface TogetherBuyParticipation {
+  participationId: number;
+  userId: number;
+  nickname: string;
+  role: TogetherBuyParticipantRole;
+  status: TogetherBuyParticipationStatus;
+  /** @minimum 1 */
+  quantity: number;
+  /** 단가 × 수량의 스냅샷 금액 */
+  productAmount: number;
+  confirmationStatus: TogetherBuyConfirmationStatus;
+  /** 잔여 수량 때문에 요청 수량이 자동 조정되었는지 여부 */
+  quantityAdjusted: boolean;
+  /**
+     * 최종 확약 응답 뒤 현재 방 수량이 최소 수량을 충족하는지 여부. 일반 수량 변경·목록 응답에서는 null이다.
+     * @nullable
+     */
+  minimumQuantityMet?: boolean | null;
+}
+
+export interface ApiResponseTogetherBuyParticipation {
+  success: boolean;
+  data: TogetherBuyParticipation;
+  error: unknown | null;
+}
+
+export interface TogetherBuyParticipantRoster {
+  organizerParticipationId: number;
+  /** 총대가 항상 첫 번째 항목이다. */
+  participants: TogetherBuyParticipation[];
+}
+
+export interface ApiResponseTogetherBuyParticipantRoster {
+  success: boolean;
+  data: TogetherBuyParticipantRoster;
+  error: unknown | null;
+}
+
+export interface TogetherBuyDashboard {
+  groupBuyId: number;
+  organizerUserId: number;
+  /** @minimum 0 */
+  totalQuantity: number;
+  /** @minimum 1 */
+  minQuantity: number;
+  /** @minimum 1 */
+  maxQuantity: number;
+  /** @minimum 0 */
+  remainingQuantity: number;
+  minimumQuantityMet: boolean;
+  confirmationRequested: boolean;
+  /** 매장 정책 변경으로 기존 픽업 일정의 변경이 필요한지 여부 */
+  pickupScheduleChangeRequired: boolean;
+  /** @nullable */
+  confirmationDeadline?: string | null;
+  /** @nullable */
+  paymentDeadline?: string | null;
+}
+
+export interface ApiResponseTogetherBuyDashboard {
+  success: boolean;
+  data: TogetherBuyDashboard;
+  error: unknown | null;
+}
+
+export interface TogetherBuyConfirmationRequest {
+  /**
+     * 생략 시 요청 시각으로부터 1시간 뒤와 모집 마감 중 이른 시각을 사용한다.
+     * @nullable
+     */
+  confirmationDeadline?: string | null;
+}
+
+export interface TogetherBuyConfirmationDecisionRequest {
+  /** false면 즉시 참여 취소 처리한다. */
+  confirmed: boolean;
+}
+
+export type TogetherBuyConfirmationStatusProperty = typeof TogetherBuyConfirmationStatusProperty[keyof typeof TogetherBuyConfirmationStatusProperty];
+
+
+export const TogetherBuyConfirmationStatusProperty = {
+  REQUESTED: 'REQUESTED',
+} as const;
+
+export interface TogetherBuyConfirmation {
+  groupBuyId: number;
+  status: TogetherBuyConfirmationStatusProperty;
+  confirmationDeadline: string;
+  /** @minimum 0 */
+  confirmedParticipantCount: number;
+  /** @minimum 0 */
+  pendingParticipantCount: number;
+}
+
+export interface ApiResponseTogetherBuyConfirmation {
+  success: boolean;
+  data: TogetherBuyConfirmation;
+  error: unknown | null;
+}
+
+export interface TogetherBuyInviteCreateRequest {
+  /**
+     * 생략 시 방의 결제 마감시각을 사용한다.
+     * @nullable
+     */
+  expiresAt?: string | null;
+}
+
+export interface TogetherBuyInvite {
+  inviteToken: string;
+  shareUrl: string;
+  expiresAt: string;
+}
+
+export interface ApiResponseTogetherBuyInvite {
+  success: boolean;
+  data: TogetherBuyInvite;
+  error: unknown | null;
+}
+
+export interface TogetherBuyInvitePreview {
+  room: TogetherBuyRoom;
+  ogTitle: string;
+  ogDescription: string;
+  /** @nullable */
+  ogImageUrl?: string | null;
+}
+
+export interface ApiResponseTogetherBuyInvitePreview {
+  success: boolean;
+  data: TogetherBuyInvitePreview;
+  error: unknown | null;
+}
+
+export interface OrganizerPaymentAgreements {
+  /** 주문 및 결제 동의 */
+  orderAndPaymentAgreed: boolean;
+  /** 제조 시작 후 취소 불가 동의 */
+  productionNoCancellationAgreed: boolean;
+  /** 미수령 픽업 정책 동의 */
+  noShowPickupPolicyAgreed: boolean;
+  /** 개인정보 수집 및 이용 동의 */
+  privacyCollectionAgreed: boolean;
+  /** 플랫폼 비중개 및 비관여 동의 */
+  intermediaryNonInvolvementAgreed: boolean;
+}
+
+export interface OrganizerPaymentSellerInfo {
+  businessName: string;
+  representativeName: string;
+  businessRegistrationNumber: string;
+  address: string;
+  phoneNumber: string;
+}
+
+export interface OrganizerPaymentAllocation {
+  participationId: number;
+  nickname: string;
+  /** @minimum 1 */
+  quantity: number;
+  /** @minimum 0 */
+  amount: number;
+}
+
+/**
+ * @nullable
+ */
+export type OrganizerPaymentCheckoutBlockingReason = typeof OrganizerPaymentCheckoutBlockingReason[keyof typeof OrganizerPaymentCheckoutBlockingReason] | null;
+
+
+export const OrganizerPaymentCheckoutBlockingReason = {
+  MIN_QUANTITY_NOT_MET: 'MIN_QUANTITY_NOT_MET',
+  CONFIRMATION_IN_PROGRESS: 'CONFIRMATION_IN_PROGRESS',
+  CONFIRMATION_NOT_COMPLETE: 'CONFIRMATION_NOT_COMPLETE',
+  PAYMENT_DEADLINE_PASSED: 'PAYMENT_DEADLINE_PASSED',
+  ALREADY_PAID: 'ALREADY_PAID',
+} as const;
+
+export interface OrganizerPaymentCheckout {
+  groupBuyId: number;
+  canCreatePaymentOrder: boolean;
+  /** @nullable */
+  blockingReason?: OrganizerPaymentCheckoutBlockingReason;
+  /** @minimum 1 */
+  totalQuantity: number;
+  /** @minimum 0 */
+  totalAmount: number;
+  seller: OrganizerPaymentSellerInfo;
+  /** 총대와 확약 참여자의 수량·금액 분담 내역 */
+  allocations: OrganizerPaymentAllocation[];
+  agreements: OrganizerPaymentAgreements;
+}
+
+export interface ApiResponseOrganizerPaymentCheckout {
+  success: boolean;
+  data: OrganizerPaymentCheckout;
+  error: unknown | null;
+}
+
+export interface OrganizerPaymentOrderCreateRequest {
+  agreements: OrganizerPaymentAgreements;
+}
+
+export type OrganizerPaymentOrderCreatedCurrency = typeof OrganizerPaymentOrderCreatedCurrency[keyof typeof OrganizerPaymentOrderCreatedCurrency];
+
+
+export const OrganizerPaymentOrderCreatedCurrency = {
+  KRW: 'KRW',
+} as const;
+
+export interface OrganizerPaymentOrderCreated {
+  paymentOrderId: number;
+  /** PortOne 결제 요청 식별자 */
+  merchantUid: string;
+  orderName: string;
+  /** @minimum 0 */
+  amount: number;
+  currency: OrganizerPaymentOrderCreatedCurrency;
+  /**
+     * 매장 서브몰 직정산에 쓰이는 PG 판매자 식별자
+     * @nullable
+     */
+  storeSubmallMerchantId?: string | null;
+}
+
+export interface ApiResponseOrganizerPaymentOrderCreated {
+  success: boolean;
+  data: OrganizerPaymentOrderCreated;
+  error: unknown | null;
+}
+
+export interface OrganizerPaymentConfirmationRequest {
+  paymentOrderId: number;
+  /** PortOne 결제 완료 식별자 */
+  paymentId: string;
+}
+
+export interface OrganizerPaymentConfirmed {
+  groupBuyId: number;
+  status: TogetherBuyRoomStatus;
+  paidAt: string;
+  /** PG 결제 영수증 조회 URL */
+  receiptUrl: string;
+  settlementStarted: boolean;
+}
+
+export interface ApiResponseOrganizerPaymentConfirmed {
+  success: boolean;
+  data: OrganizerPaymentConfirmed;
+  error: unknown | null;
+}
+
+export type TogetherBuySettlementStatus = typeof TogetherBuySettlementStatus[keyof typeof TogetherBuySettlementStatus];
+
+
+export const TogetherBuySettlementStatus = {
+  NOT_STARTED: 'NOT_STARTED',
+  AWAITING_ACCOUNT: 'AWAITING_ACCOUNT',
+  OPEN: 'OPEN',
+  CLOSED: 'CLOSED',
+  OVERDUE: 'OVERDUE',
+} as const;
+
+export type TogetherBuyTransferStatus = typeof TogetherBuyTransferStatus[keyof typeof TogetherBuyTransferStatus];
+
+
+export const TogetherBuyTransferStatus = {
+  PENDING: 'PENDING',
+  SUBMITTED: 'SUBMITTED',
+  CONFIRMED: 'CONFIRMED',
+  UNPAID: 'UNPAID',
+} as const;
+
+export interface TogetherBuySettlementAccountUpsertRequest {
+  bankCode: string;
+  bankName: string;
+  /**
+     * @minLength 4
+     * @maxLength 50
+     */
+  accountNumber: string;
+  accountHolder: string;
+  /** 확약 완료 참여자에게 정산 계좌정보를 제공하는 것에 대한 동의 */
+  thirdPartyProvisionAgreed: true;
+}
+
+export interface TogetherBuySettlementAccount {
+  bankCode: string;
+  bankName: string;
+  accountHolder: string;
+  /**
+     * 정산 기간의 확약 완료 참여자 또는 총대에게만 전체 값이 제공된다.
+     * @nullable
+     */
+  accountNumber?: string | null;
+  accountNumberMasked: string;
+  visibleToCurrentUser: boolean;
+}
+
+export interface TogetherBuySettlementTransfer {
+  transferId: number;
+  participationId: number;
+  nickname: string;
+  /** @minimum 0 */
+  expectedAmount: number;
+  status: TogetherBuyTransferStatus;
+  /** @nullable */
+  depositorName?: string | null;
+  /** @nullable */
+  submittedAt?: string | null;
+  /** @nullable */
+  confirmedAt?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 3
+     */
+  reminderCount: number;
+  /** @nullable */
+  nextReminderAvailableAt?: string | null;
+}
+
+export interface TogetherBuySettlement {
+  groupBuyId: number;
+  status: TogetherBuySettlementStatus;
+  /** 픽업일 24시간 전. 미송금 금액은 총대 부담으로 기록된다. */
+  settlementDeadline: string;
+  accountVisible: boolean;
+  account?: TogetherBuySettlementAccount | null;
+  /** @minimum 0 */
+  totalExpectedAmount: number;
+  /** @minimum 0 */
+  totalSubmittedAmount: number;
+  /** @minimum 0 */
+  totalConfirmedAmount: number;
+  myTransfer?: TogetherBuySettlementTransfer | null;
+  /** 총대에게는 전체 목록, 참여자에게는 자신의 항목만 반환한다. */
+  transfers: TogetherBuySettlementTransfer[];
+}
+
+export interface ApiResponseTogetherBuySettlement {
+  success: boolean;
+  data: TogetherBuySettlement;
+  error: unknown | null;
+}
+
+export interface TogetherBuyTransferSubmissionRequest {
+  /**
+     * 실제 이체자명. 닉네임과 금액 접미어 표기를 권장한다.
+     * @maxLength 30
+     */
+  depositorName: string;
+}
+
+export interface TogetherBuyTransferReviewRequest {
+  /** true면 입금 확인, false면 다시 미확인 상태로 되돌린다. */
+  confirmed: boolean;
+}
+
+export interface ApiResponseTogetherBuySettlementTransfer {
+  success: boolean;
+  data: TogetherBuySettlementTransfer;
+  error: unknown | null;
+}
+
+export type TogetherBuyReportType = typeof TogetherBuyReportType[keyof typeof TogetherBuyReportType];
+
+
+export const TogetherBuyReportType = {
+  FRAUD_SUSPICION: 'FRAUD_SUSPICION',
+  UNPAID_SETTLEMENT: 'UNPAID_SETTLEMENT',
+  INAPPROPRIATE_BEHAVIOR: 'INAPPROPRIATE_BEHAVIOR',
+} as const;
+
+export type TogetherBuyReportStatus = typeof TogetherBuyReportStatus[keyof typeof TogetherBuyReportStatus];
+
+
+export const TogetherBuyReportStatus = {
+  RECEIVED: 'RECEIVED',
+  IN_REVIEW: 'IN_REVIEW',
+  RESOLVED: 'RESOLVED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface TogetherBuyReportCreateRequest {
+  groupBuyId: number;
+  reportedUserId: number;
+  type: TogetherBuyReportType;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  description: string;
+}
+
+export interface TogetherBuyReportReceipt {
+  ticketId: number;
+  ticketNumber: string;
+  type: TogetherBuyReportType;
+  status: TogetherBuyReportStatus;
+  createdAt: string;
+}
+
+export interface ApiResponseTogetherBuyReportReceipt {
+  success: boolean;
+  data: TogetherBuyReportReceipt;
+  error: unknown | null;
+}
+
+export interface TogetherBuyReportGuidance {
+  /** 플랫폼은 참여자 간 송금을 중개하거나 직접 환불하지 않는다는 안내문 */
+  platformPolicy: string;
+  /** 경찰청 사이버범죄 신고 안내 URL */
+  cyberCrimeReportUrl: string;
+}
+
+export interface ApiResponseTogetherBuyReportGuidance {
+  success: boolean;
+  data: TogetherBuyReportGuidance;
+  error: unknown | null;
+}
+
+export type TogetherBuyPickupGuideRoomPickupStatus = typeof TogetherBuyPickupGuideRoomPickupStatus[keyof typeof TogetherBuyPickupGuideRoomPickupStatus];
+
+
+export const TogetherBuyPickupGuideRoomPickupStatus = {
+  SCHEDULED: 'SCHEDULED',
+  AVAILABLE: 'AVAILABLE',
+  USED: 'USED',
+  EXPIRED: 'EXPIRED',
+} as const;
+
+export interface TogetherBuyPickupGuide {
+  groupBuyId: number;
+  organizer: TogetherBuyOrganizer;
+  store: TogetherBuyStore;
+  product: TogetherBuyProduct;
+  pickup: TogetherBuyPickup;
+  /** @minimum 1 */
+  totalQuantity: number;
+  /**
+     * 참여자에게만 노출할 총대 연락 수단
+     * @nullable
+     */
+  organizerContact?: string | null;
+  qrAvailableAt: string;
+  roomPickupStatus: TogetherBuyPickupGuideRoomPickupStatus;
+}
+
+export interface ApiResponseTogetherBuyPickupGuide {
+  success: boolean;
+  data: TogetherBuyPickupGuide;
+  error: unknown | null;
+}
+
+export interface TogetherBuyPickupQr {
+  groupBuyId: number;
+  /**
+     * 활성 시에만 제공하는 방 단위 1회용 QR 토큰
+     * @nullable
+     */
+  qrCode?: string | null;
+  availableAt: string;
+  active: boolean;
+  used: boolean;
+  /** @nullable */
+  usedAt?: string | null;
+}
+
+export interface ApiResponseTogetherBuyPickupQr {
+  success: boolean;
+  data: TogetherBuyPickupQr;
+  error: unknown | null;
+}
+
+export interface TogetherBuyReceipt {
+  groupBuyId: number;
+  participationId: number;
+  receivedAt: string;
+}
+
+export interface ApiResponseTogetherBuyReceipt {
+  success: boolean;
+  data: TogetherBuyReceipt;
+  error: unknown | null;
+}
+
+export interface TodayOrganizerPickup {
+  groupBuyId: number;
+  productName: string;
+  storeName: string;
+  pickup: TogetherBuyPickup;
+  qrActive: boolean;
+}
+
+export type ApiResponseTodayOrganizerPickupsData = {
+  pickups: TodayOrganizerPickup[];
+};
+
+export interface ApiResponseTodayOrganizerPickups {
+  success: boolean;
+  data: ApiResponseTodayOrganizerPickupsData;
+  error: unknown | null;
+}
+
+export interface ShakeQrSettingUpdateRequest {
+  enabled: boolean;
+}
+
+export interface ShakeQrSetting {
+  enabled: boolean;
+  /** 오늘 총대 픽업 대상이 있어 QR 열기 동작을 수행할 수 있는지 여부 */
+  canOpenTodayPickupQr: boolean;
+}
+
+export interface ApiResponseShakeQrSetting {
+  success: boolean;
+  data: ShakeQrSetting;
+  error: unknown | null;
+}
+
+export type TogetherBuyMyPageCardNextAction = typeof TogetherBuyMyPageCardNextAction[keyof typeof TogetherBuyMyPageCardNextAction];
+
+
+export const TogetherBuyMyPageCardNextAction = {
+  NONE: 'NONE',
+  JOIN_ROOM: 'JOIN_ROOM',
+  CONFIRM_PARTICIPATION: 'CONFIRM_PARTICIPATION',
+  PAY_AS_ORGANIZER: 'PAY_AS_ORGANIZER',
+  REGISTER_SETTLEMENT_ACCOUNT: 'REGISTER_SETTLEMENT_ACCOUNT',
+  TRANSFER_TO_ORGANIZER: 'TRANSFER_TO_ORGANIZER',
+  CHECK_TRANSFER: 'CHECK_TRANSFER',
+  VIEW_PICKUP_GUIDE: 'VIEW_PICKUP_GUIDE',
+  SHOW_PICKUP_QR: 'SHOW_PICKUP_QR',
+  MARK_RECEIVED: 'MARK_RECEIVED',
+} as const;
+
+export interface TogetherBuyMyPageCard {
+  groupBuyId: number;
+  productName: string;
+  /** @nullable */
+  productImageUrl?: string | null;
+  storeName: string;
+  pickup: TogetherBuyPickup;
+  /** @minimum 1 */
+  myQuantity: number;
+  /** @minimum 0 */
+  myAmount: number;
+  roomStatus: TogetherBuyRoomStatus;
+  confirmationStatus: TogetherBuyConfirmationStatus;
+  nextAction: TogetherBuyMyPageCardNextAction;
+  /** @nullable */
+  nextActionDueAt?: string | null;
+}
+
+export interface TogetherBuyMyPage {
+  segment: TogetherBuyMyPageSegment;
+  content: TogetherBuyMyPageCard[];
+  /** @minimum 0 */
+  page: number;
+  /** @minimum 1 */
+  size: number;
+  /** @minimum 0 */
+  totalPages: number;
+  /** @minimum 0 */
+  totalElements: number;
+  hasNext: boolean;
+}
+
+export interface ApiResponseTogetherBuyMyPage {
+  success: boolean;
+  data: TogetherBuyMyPage;
+  error: unknown | null;
+}
+
+export interface TogetherBuyMyPageSummary {
+  /** @minimum 0 */
+  inProgressCount: number;
+  /** @minimum 0 */
+  pickupCount: number;
+  /** @minimum 0 */
+  completedOrCancelledCount: number;
+}
+
+export interface ApiResponseTogetherBuyMyPageSummary {
+  success: boolean;
+  data: TogetherBuyMyPageSummary;
+  error: unknown | null;
+}
+
+export interface TogetherBuyReportItem {
+  ticketId: number;
+  ticketNumber: string;
+  groupBuyId: number;
+  type: TogetherBuyReportType;
+  status: TogetherBuyReportStatus;
+  createdAt: string;
+}
+
+export type ApiResponseTogetherBuyReportPageData = {
+  content: TogetherBuyReportItem[];
+  page: number;
+  size: number;
+  totalPages: number;
+  totalElements: number;
+  hasNext: boolean;
+};
+
+export interface ApiResponseTogetherBuyReportPage {
+  success: boolean;
+  data: ApiResponseTogetherBuyReportPageData;
+  error: unknown | null;
+}
+
+export type OrganizerRefundItemStatus = typeof OrganizerRefundItemStatus[keyof typeof OrganizerRefundItemStatus];
+
+
+export const OrganizerRefundItemStatus = {
+  REQUESTED: 'REQUESTED',
+  APPROVED: 'APPROVED',
+  COMPLETED: 'COMPLETED',
+  REJECTED: 'REJECTED',
+} as const;
+
+export interface OrganizerRefundItem {
+  refundId: number;
+  groupBuyId: number;
+  productName: string;
+  storeName: string;
+  /** @minimum 0 */
+  amount: number;
+  status: OrganizerRefundItemStatus;
+  requestedAt: string;
+  /** @nullable */
+  completedAt?: string | null;
+}
+
+export type ApiResponseOrganizerRefundPageData = {
+  content: OrganizerRefundItem[];
+  page: number;
+  size: number;
+  totalPages: number;
+  totalElements: number;
+  hasNext: boolean;
+};
+
+export interface ApiResponseOrganizerRefundPage {
+  success: boolean;
+  data: ApiResponseOrganizerRefundPageData;
+  error: unknown | null;
+}
+
+export type ApiResponseRoomPickupVerificationDataRoomPickupStatus = typeof ApiResponseRoomPickupVerificationDataRoomPickupStatus[keyof typeof ApiResponseRoomPickupVerificationDataRoomPickupStatus];
+
+
+export const ApiResponseRoomPickupVerificationDataRoomPickupStatus = {
+  USED: 'USED',
+} as const;
+
+export type ApiResponseRoomPickupVerificationData = {
+  groupBuyId: number;
+  roomPickupStatus: ApiResponseRoomPickupVerificationDataRoomPickupStatus;
+  pickedUpAt: string;
+  /** @nullable */
+  pickupProcessedByUserId?: number | null;
+};
+
+export interface ApiResponseRoomPickupVerification {
+  success: boolean;
+  data: ApiResponseRoomPickupVerificationData;
+  error: unknown | null;
+}
+
+export interface AdminTransactionRestrictionReleaseRequest {
+  /** @maxLength 500 */
+  reason: string;
+}
+
+export type OrganizerTransactionHistoryPageSummary = {
+  organizerUserId: number;
+  completedCount: number;
+  unfulfilledCount: number;
+};
+
+export type OrganizerTransactionHistoryPageContentItemOutcome = typeof OrganizerTransactionHistoryPageContentItemOutcome[keyof typeof OrganizerTransactionHistoryPageContentItemOutcome];
+
+
+export const OrganizerTransactionHistoryPageContentItemOutcome = {
+  COMPLETED: 'COMPLETED',
+  UNFULFILLED: 'UNFULFILLED',
+} as const;
+
+export type OrganizerTransactionHistoryPageContentItem = {
+  groupBuyId: number;
+  productName: string;
+  outcome: OrganizerTransactionHistoryPageContentItemOutcome;
+  occurredAt: string;
+};
+
+export interface OrganizerTransactionHistoryPage {
+  summary: OrganizerTransactionHistoryPageSummary;
+  content: OrganizerTransactionHistoryPageContentItem[];
+  totalElements: number;
+  totalPages: number;
+  number: number;
+  size: number;
+}
+
+export type TransactionRestrictionPageContentItemRestrictionType = typeof TransactionRestrictionPageContentItemRestrictionType[keyof typeof TransactionRestrictionPageContentItemRestrictionType];
+
+
+export const TransactionRestrictionPageContentItemRestrictionType = {
+  PARTICIPATION: 'PARTICIPATION',
+  ROOM_OPENING: 'ROOM_OPENING',
+} as const;
+
+export type TransactionRestrictionPageContentItemReason = typeof TransactionRestrictionPageContentItemReason[keyof typeof TransactionRestrictionPageContentItemReason];
+
+
+export const TransactionRestrictionPageContentItemReason = {
+  UNPAID_THRESHOLD: 'UNPAID_THRESHOLD',
+  DUPLICATE_SETTLEMENT_ACCOUNT: 'DUPLICATE_SETTLEMENT_ACCOUNT',
+  RAPID_ROOM_CREATION: 'RAPID_ROOM_CREATION',
+} as const;
+
+export type TransactionRestrictionPageContentItemStatus = typeof TransactionRestrictionPageContentItemStatus[keyof typeof TransactionRestrictionPageContentItemStatus];
+
+
+export const TransactionRestrictionPageContentItemStatus = {
+  ACTIVE: 'ACTIVE',
+  RELEASED: 'RELEASED',
+} as const;
+
+export type TransactionRestrictionPageContentItem = {
+  id: number;
+  userId: number;
+  /** @nullable */
+  nickname?: string | null;
+  restrictionType: TransactionRestrictionPageContentItemRestrictionType;
+  reason: TransactionRestrictionPageContentItemReason;
+  status: TransactionRestrictionPageContentItemStatus;
+  triggeredAt: string;
+  /** @nullable */
+  releasedAt?: string | null;
+  /** @nullable */
+  releaseReason?: string | null;
+};
+
+export interface TransactionRestrictionPage {
+  content: TransactionRestrictionPageContentItem[];
+  totalElements: number;
+  totalPages: number;
+  number: number;
+  size: number;
+}
+
+export interface ApiResponseOrganizerTransactionHistoryPage {
+  success: boolean;
+  data: OrganizerTransactionHistoryPage;
+  error: unknown | null;
+}
+
+export interface ApiResponseTransactionRestrictionPage {
+  success: boolean;
+  data: TransactionRestrictionPage;
+  error: unknown | null;
+}
+
+/**
  * 성공 (데이터 없음)
  */
 export type SuccessNoDataResponse = ApiResponseEmpty;
@@ -4431,6 +6202,9 @@ export type ConflictResponse = ApiResponseError;
  */
 export type TooManyRequestsResponse = ApiResponseError;
 
+/**
+ * 페이지 번호 (1부터 시작)
+ */
 export type PageParameter = number;
 
 export type SizeParameter = number;
@@ -4459,6 +6233,10 @@ filter?: GetApiV1GroupBuysFilter;
  * @maxItems 10
  */
 districts?: DistrictType[];
+/**
+ * 페이지 번호 (1부터 시작)
+ * @minimum 1
+ */
 page?: PageParameter;
 /**
  * @maximum 100
@@ -4496,6 +6274,34 @@ export type GetApiV1StoresSearchParams = {
 keyword: string;
 };
 
+export type GetApiV1ProductsParams = {
+categoryCodes?: string[];
+districts?: string[];
+pickupThisWeek?: boolean;
+smallQuantity?: boolean;
+newOnly?: boolean;
+sort?: GetApiV1ProductsSort;
+/**
+ * @nullable
+ */
+cursor?: string | null;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
+};
+
+export type GetApiV1ProductsSort = typeof GetApiV1ProductsSort[keyof typeof GetApiV1ProductsSort];
+
+
+export const GetApiV1ProductsSort = {
+  LATEST: 'LATEST',
+  PRICE_LOW: 'PRICE_LOW',
+  MIN_QUANTITY: 'MIN_QUANTITY',
+  TOGETHER_POPULAR: 'TOGETHER_POPULAR',
+} as const;
+
 export type PostApiV1GroupBuyOpenRequestsBody = {
   /**
      * 알림 신청 대상 지역(동/구 등)
@@ -4511,14 +6317,13 @@ export type PostApiV1GroupBuyOpenRequestsBody = {
 
 export type GetApiV1WishlistsParams = {
 /**
- * ALL=전체 / CLOSING_SOON=마감임박(D-3) / OPEN=모집중
+ * LATEST=최근 찜한 순 / POPULAR=진행 중인 함께 사기 방이 많은 순 / PRICE_ASC=낮은 단가 순
  */
-filter?: GetApiV1WishlistsFilter;
-/**
- * true면 마감 공고 제외, false면 마감 포함
- */
-excludeClosed?: boolean;
 sort?: GetApiV1WishlistsSort;
+/**
+ * 페이지 번호 (1부터 시작)
+ * @minimum 1
+ */
 page?: PageParameter;
 /**
  * @maximum 100
@@ -4526,24 +6331,20 @@ page?: PageParameter;
 size?: SizeParameter;
 };
 
-export type GetApiV1WishlistsFilter = typeof GetApiV1WishlistsFilter[keyof typeof GetApiV1WishlistsFilter];
-
-
-export const GetApiV1WishlistsFilter = {
-  ALL: 'ALL',
-  CLOSING_SOON: 'CLOSING_SOON',
-  OPEN: 'OPEN',
-} as const;
-
 export type GetApiV1WishlistsSort = typeof GetApiV1WishlistsSort[keyof typeof GetApiV1WishlistsSort];
 
 
 export const GetApiV1WishlistsSort = {
   LATEST: 'LATEST',
-  DEADLINE: 'DEADLINE',
+  POPULAR: 'POPULAR',
+  PRICE_ASC: 'PRICE_ASC',
 } as const;
 
 export type GetApiV1AdminDashboardUnconfirmedOrdersParams = {
+/**
+ * 페이지 번호 (1부터 시작)
+ * @minimum 1
+ */
 page?: PageParameter;
 /**
  * @maximum 100
@@ -4552,6 +6353,10 @@ size?: SizeParameter;
 };
 
 export type GetApiV1AdminDashboardUrgentRefundsParams = {
+/**
+ * 페이지 번호 (1부터 시작)
+ * @minimum 1
+ */
 page?: PageParameter;
 /**
  * @maximum 100
@@ -4564,6 +6369,10 @@ export type GetApiV1AdminOrdersParams = {
  * OVERDUE_48H=48시간 초과, PENDING=확정 대기, CONFIRMED=확정 완료, ALL=전체
  */
 status?: GetApiV1AdminOrdersStatus;
+/**
+ * 페이지 번호 (1부터 시작)
+ * @minimum 1
+ */
 page?: PageParameter;
 /**
  * @maximum 100
@@ -4590,6 +6399,10 @@ status?: GetApiV1AdminCsTicketsStatus;
  * 티켓 ID, 제목, 소비자 닉네임/이메일/전화번호, 공구명 검색어
  */
 keyword?: string;
+/**
+ * 페이지 번호 (1부터 시작)
+ * @minimum 1
+ */
 page?: PageParameter;
 /**
  * @maximum 100
@@ -4607,19 +6420,14 @@ export const GetApiV1AdminCsTicketsStatus = {
   ALL: 'ALL',
 } as const;
 
-export type GetApiV1GroupBuysGroupBuyIdCheckoutParams = {
-/**
- * 참여 수량
- * @minimum 1
- */
-quantity: number;
-};
-
 export type GetApiV1NotificationsParams = {
 /**
- * 알림 카테고리 필터
-- 소비자 역할: `ALL`, `WISH`, `APPLY`, `PICKUP`, `REQUEST`
-- 사장님 역할: `ALL`, `TODAY_PICKUP`, `REMINDER`, `CONFIRMED`, `CANCELLED`
+ * 역할별 알림 탭 필터. 지정하지 않으면 전체 알림을 조회한다.
+- `TOGETHER`: 함께 사기 방 참여·결제·정산 관련 알림
+- `SETTLEMENT`: 송금 요청·확인·정산 리마인드 관련 알림
+- `PICKUP`: 픽업 일정·QR·수령 확인 관련 알림
+- `WISH`: 찜 상품 마감·달성 관련 알림
+- 사장님 역할은 기존 `TODAY_PICKUP`, `REMINDER`, `CONFIRMED`, `CANCELLED` 필터를 사용한다.
 
  */
 category?: GetApiV1NotificationsCategory;
@@ -4640,9 +6448,11 @@ export type GetApiV1NotificationsCategory = typeof GetApiV1NotificationsCategory
 
 export const GetApiV1NotificationsCategory = {
   ALL: 'ALL',
+  TOGETHER: 'TOGETHER',
+  SETTLEMENT: 'SETTLEMENT',
+  PICKUP: 'PICKUP',
   WISH: 'WISH',
   APPLY: 'APPLY',
-  PICKUP: 'PICKUP',
   REQUEST: 'REQUEST',
   TODAY_PICKUP: 'TODAY_PICKUP',
   REMINDER: 'REMINDER',
@@ -4668,6 +6478,10 @@ export const GetApiV1UsersMeParticipationsStatus = {
 } as const;
 
 export type GetApiV1UsersMeParticipationsInProgressParams = {
+/**
+ * 페이지 번호 (1부터 시작)
+ * @minimum 1
+ */
 page?: PageParameter;
 /**
  * @maximum 100
@@ -4676,6 +6490,10 @@ size?: SizeParameter;
 };
 
 export type GetApiV1UsersMeParticipationsPickupWaitingParams = {
+/**
+ * 페이지 번호 (1부터 시작)
+ * @minimum 1
+ */
 page?: PageParameter;
 /**
  * @maximum 100
@@ -4737,6 +6555,10 @@ export const GetApiV1OwnerSettlementsRefundRequestsTab = {
 } as const;
 
 export type GetApiV1OwnerGroupBuyRequestsParams = {
+/**
+ * 페이지 번호 (1부터 시작)
+ * @minimum 1
+ */
 page?: PageParameter;
 /**
  * @maximum 100
@@ -4746,6 +6568,10 @@ size?: SizeParameter;
 
 export type GetApiV1OwnerReservationsParams = {
 status?: GetApiV1OwnerReservationsStatus;
+/**
+ * 페이지 번호 (1부터 시작)
+ * @minimum 1
+ */
 page?: PageParameter;
 /**
  * @maximum 100
@@ -4768,6 +6594,10 @@ status?: GetApiV1AdminGroupBuyRequestsStatus;
  * 요청 ID, 상품명, 가게명, 요청자 닉네임/이메일/전화번호 검색어
  */
 keyword?: string;
+/**
+ * 페이지 번호 (1부터 시작)
+ * @minimum 1
+ */
 page?: PageParameter;
 /**
  * @maximum 100
@@ -4780,10 +6610,11 @@ export type GetApiV1AdminGroupBuyRequestsStatus = typeof GetApiV1AdminGroupBuyRe
 
 export const GetApiV1AdminGroupBuyRequestsStatus = {
   ALL: 'ALL',
+  REQUEST_RECEIVED: 'REQUEST_RECEIVED',
   IN_REVIEW: 'IN_REVIEW',
-  IN_CONTACT: 'IN_CONTACT',
-  OPENED: 'OPENED',
-  REJECTED: 'REJECTED',
+  STORE_CONFIRMING: 'STORE_CONFIRMING',
+  COMPLETED: 'COMPLETED',
+  UNAVAILABLE: 'UNAVAILABLE',
 } as const;
 
 export type GetApiV1AdminOwnerGroupBuyRequestsParams = {
@@ -4795,6 +6626,10 @@ status?: GetApiV1AdminOwnerGroupBuyRequestsStatus;
  * 요청 ID, 공구명, 사장님 닉네임, 매장명 검색어
  */
 keyword?: string;
+/**
+ * 페이지 번호 (1부터 시작)
+ * @minimum 1
+ */
 page?: PageParameter;
 /**
  * @maximum 100
@@ -4824,6 +6659,10 @@ caseFilter?: GetApiV1AdminRefundRequestsCaseFilter;
  * 요청 ID, 소비자명, 공구명 검색어
  */
 keyword?: string;
+/**
+ * 페이지 번호 (1부터 시작)
+ * @minimum 1
+ */
 page?: PageParameter;
 /**
  * @maximum 100
@@ -4875,6 +6714,10 @@ month: number;
  * SCHEDULED=정산 예정, COMPLETED=정산 완료, ALL=전체
  */
 status?: GetApiV1AdminSettlementsStatus;
+/**
+ * 페이지 번호 (1부터 시작)
+ * @minimum 1
+ */
 page?: PageParameter;
 /**
  * @maximum 100
@@ -4889,5 +6732,98 @@ export const GetApiV1AdminSettlementsStatus = {
   SCHEDULED: 'SCHEDULED',
   COMPLETED: 'COMPLETED',
   ALL: 'ALL',
+} as const;
+
+export type GetApiV1StoresStoreIdPickupAvailabilityParams = {
+/**
+ * 조회 시작일. 생략하면 서버 기준 오늘이다.
+ */
+from?: string;
+/**
+ * 조회 종료일. 생략하면 매장 최대 리드타임까지다.
+ */
+to?: string;
+};
+
+export type GetApiV1UsersMeTogetherBuysParams = {
+segment: TogetherBuyMyPageSegment;
+/**
+ * 페이지 번호 (1부터 시작)
+ * @minimum 1
+ */
+page?: PageParameter;
+/**
+ * @maximum 100
+ */
+size?: SizeParameter;
+};
+
+export type GetApiV1UsersMeReportsParams = {
+/**
+ * 페이지 번호 (1부터 시작)
+ * @minimum 1
+ */
+page?: PageParameter;
+/**
+ * @maximum 100
+ */
+size?: SizeParameter;
+};
+
+export type GetApiV1UsersMeOrganizerRefundsParams = {
+/**
+ * 페이지 번호 (1부터 시작)
+ * @minimum 1
+ */
+page?: PageParameter;
+/**
+ * @maximum 100
+ */
+size?: SizeParameter;
+};
+
+export type GetApiV1OrganizersOrganizerIdTransactionHistoryParams = {
+/**
+ * 페이지 번호 (1부터 시작)
+ * @minimum 1
+ */
+page?: PageParameter;
+/**
+ * @maximum 100
+ */
+size?: SizeParameter;
+};
+
+export type GetApiV1UsersMeTransactionRestrictionsParams = {
+/**
+ * 페이지 번호 (1부터 시작)
+ * @minimum 1
+ */
+page?: PageParameter;
+/**
+ * @maximum 100
+ */
+size?: SizeParameter;
+};
+
+export type GetApiV1AdminTransactionRestrictionsParams = {
+status?: GetApiV1AdminTransactionRestrictionsStatus;
+/**
+ * 페이지 번호 (1부터 시작)
+ * @minimum 1
+ */
+page?: PageParameter;
+/**
+ * @maximum 100
+ */
+size?: SizeParameter;
+};
+
+export type GetApiV1AdminTransactionRestrictionsStatus = typeof GetApiV1AdminTransactionRestrictionsStatus[keyof typeof GetApiV1AdminTransactionRestrictionsStatus];
+
+
+export const GetApiV1AdminTransactionRestrictionsStatus = {
+  ACTIVE: 'ACTIVE',
+  RELEASED: 'RELEASED',
 } as const;
 

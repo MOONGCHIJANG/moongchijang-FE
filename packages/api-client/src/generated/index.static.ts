@@ -3,15 +3,21 @@
  * Do not edit manually.
  */
 
-import { getGetApiV1AdminSummaryResponseMock, getGetApiV1AdminDashboardUnconfirmedOrdersResponseMock, getGetApiV1AdminDashboardUrgentRefundsResponseMock, getGetApiV1AdminOrdersResponseMock, getGetApiV1AdminOrdersOrderIdResponseMock, getGetApiV1AdminCsTicketsResponseMock, getGetApiV1AdminCsTicketsTicketIdResponseMock, getGetApiV1AdminGroupBuyRequestsResponseMock, getGetApiV1AdminGroupBuyRequestsRequestIdResponseMock, getGetApiV1AdminOwnerGroupBuyRequestsResponseMock, getGetApiV1AdminOwnerGroupBuyRequestsRequestIdResponseMock, getGetApiV1AdminRefundRequestsResponseMock, getGetApiV1AdminRefundRequestsRequestIdResponseMock, getGetApiV1AdminSettlementsDashboardResponseMock, getGetApiV1AdminSettlementsResponseMock, getGetApiV1AdminSettlementsSettlementIdResponseMock } from './admin/admin.msw';
+import { getGetApiV1AdminSummaryResponseMock, getGetApiV1AdminDashboardUnconfirmedOrdersResponseMock, getGetApiV1AdminDashboardUrgentRefundsResponseMock, getGetApiV1AdminOrdersResponseMock, getGetApiV1AdminOrdersOrderIdResponseMock, getGetApiV1AdminCsTicketsResponseMock, getGetApiV1AdminCsTicketsTicketIdResponseMock, getGetApiV1AdminGroupBuyRequestsResponseMock, getGetApiV1AdminGroupBuyRequestsRequestIdResponseMock, getGetApiV1AdminOwnerGroupBuyRequestsResponseMock, getGetApiV1AdminOwnerGroupBuyRequestsRequestIdResponseMock, getGetApiV1AdminRefundRequestsResponseMock, getGetApiV1AdminRefundRequestsRequestIdResponseMock, getGetApiV1AdminSettlementsDashboardResponseMock, getGetApiV1AdminSettlementsResponseMock, getGetApiV1AdminSettlementsSettlementIdResponseMock, getGetApiV1AdminTransactionRestrictionsResponseMock } from './admin/admin.msw';
 import { getGetApiV1UsersMeResponseMock, getGetApiV1UsersMeWithdrawalContextResponseMock, getGetApiV1UsersNicknameAvailabilityResponseMock, getGetApiV1UsersMeSellerSettlementAccountResponseMock, getGetApiV1UsersMeSellerBusinessProfileResponseMock, getGetApiV1AuthEmailAvailabilityResponseMock, getGetApiV1UsersMeRegionsResponseMock } from './auth/auth.msw';
-import { getGetApiV1GroupBuysResponseMock, getGetApiV1GroupBuysGroupBuyIdResponseMock, getGetApiV1GroupBuysGroupBuyIdProgressResponseMock, getGetApiV1GroupBuysProgressResponseMock, getGetApiV1GroupBuysGroupBuyIdShareResponseMock, getGetApiV1SearchRecentResponseMock } from './group-buy/group-buy.msw';
+import { getGetApiV1GroupBuysResponseMock, getGetApiV1GroupBuysGroupBuyIdResponseMock, getGetApiV1GroupBuysGroupBuyIdProgressResponseMock, getGetApiV1GroupBuysProgressResponseMock, getGetApiV1GroupBuysGroupBuyIdShareResponseMock, getGetApiV1SearchRecentResponseMock, getGetApiV1GroupBuysGroupBuyIdCheckoutResponseMock, getGetApiV1InvitesInviteTokenResponseMock, getGetApiV1GroupBuysGroupBuyIdParticipantsResponseMock, getGetApiV1GroupBuysGroupBuyIdDashboardResponseMock, getGetApiV1GroupBuysGroupBuyIdWaitingResponseMock, getGetApiV1GroupBuysGroupBuyIdEntryStatusResponseMock } from './group-buy/group-buy.msw';
 import { getGetApiV1StoresSearchResponseMock, getGetApiV1GroupBuyRequestsResponseMock, getGetApiV1GroupBuyRequestsRequestIdResponseMock } from './group-buy-request/group-buy-request.msw';
-import { getGetApiV1UsersMeParticipationsResponseMock, getGetApiV1UsersMeParticipationsInProgressResponseMock, getGetApiV1UsersMeParticipationsPickupWaitingResponseMock, getGetApiV1UsersMeGroupBuyRequestsResponseMock, getGetApiV1UsersMeTabsCountsResponseMock, getGetApiV1MypageSummaryResponseMock, getGetApiV1MypageRefundsResponseMock, getGetApiV1UsersMeRefundsResponseMock, getGetApiV1MypageGroupBuyRequestsResponseMock } from './my-page/my-page.msw';
+import { getGetApiV1HomeTogetherResponseMock } from './home/home.msw';
+import { getGetApiV1UsersMeParticipationsResponseMock, getGetApiV1UsersMeParticipationsInProgressResponseMock, getGetApiV1UsersMeParticipationsPickupWaitingResponseMock, getGetApiV1UsersMeGroupBuyRequestsResponseMock, getGetApiV1UsersMeTabsCountsResponseMock, getGetApiV1MypageSummaryResponseMock, getGetApiV1MypageRefundsResponseMock, getGetApiV1UsersMeRefundsResponseMock, getGetApiV1MypageGroupBuyRequestsResponseMock, getGetApiV1UsersMeTogetherBuysResponseMock, getGetApiV1UsersMeTogetherBuysSummaryResponseMock, getGetApiV1UsersMeReportsResponseMock, getGetApiV1UsersMeOrganizerRefundsResponseMock } from './my-page/my-page.msw';
 import { getGetApiV1NotificationsResponseMock, getGetApiV1NotificationsUnreadCountResponseMock } from './notification/notification.msw';
+import { getGetApiV1UsersMeOrganizerRegistrationResponseMock, getGetApiV1UsersMeOrganizerRoomOpeningPolicyResponseMock, getGetApiV1OrganizersOrganizerIdTransactionHistoryResponseMock } from './organizer/organizer.msw';
 import { getGetApiV1OwnerHomePickupScheduleResponseMock, getGetApiV1OwnerGroupBuysResponseMock, getGetApiV1OwnerGroupBuysSummaryResponseMock, getGetApiV1OwnerGroupBuysManageResponseMock, getGetApiV1OwnerGroupBuysGroupBuyIdManageInProgressResponseMock, getGetApiV1OwnerGroupBuysGroupBuyIdManageAchievedResponseMock, getGetApiV1OwnerSettlementsMonthlySummaryResponseMock, getGetApiV1OwnerSettlementsMonthChipsResponseMock, getGetApiV1OwnerSettlementsItemsResponseMock, getGetApiV1OwnerSettlementsRefundRequestsResponseMock, getGetApiV1OwnerSettlementsRefundRequestsParticipationIdResponseMock, getGetApiV1OwnerGroupBuyRequestsResponseMock, getGetApiV1OwnerGroupBuyRequestsRequestIdResponseMock, getGetApiV1OwnerReservationsResponseMock } from './owner/owner.msw';
-import { getGetApiV1GroupBuysGroupBuyIdCheckoutResponseMock } from './participation/participation.msw';
-import { getGetApiV1ParticipationsParticipationIdPickupResponseMock, getGetApiV1ParticipationsParticipationIdQrResponseMock, getGetApiV1PickupsMeNearestQrResponseMock } from './pickup/pickup.msw';
+import { getGetApiV1ParticipationsParticipationIdPickupResponseMock, getGetApiV1ParticipationsParticipationIdQrResponseMock, getGetApiV1PickupsMeNearestQrResponseMock, getGetApiV1GroupBuysGroupBuyIdPickupResponseMock, getGetApiV1GroupBuysGroupBuyIdPickupQrResponseMock, getGetApiV1PickupsMeTodayResponseMock, getGetApiV1UsersMeShakeQrSettingResponseMock } from './pickup/pickup.msw';
+import { getGetApiV1ProductsResponseMock, getGetApiV1ProductsProductIdResponseMock, getGetApiV1ProductsProductIdShareResponseMock } from './product/product.msw';
+import { getGetApiV1CsTicketsReportGuidanceResponseMock } from './report/report.msw';
+import { getGetApiV1GroupBuysGroupBuyIdSettlementResponseMock } from './settlement/settlement.msw';
+import { getGetApiV1StoresStoreIdPickupAvailabilityResponseMock, getGetApiV1StoresStoreIdPickupPolicyResponseMock } from './store/store.msw';
+import { getGetApiV1UsersMeTransactionRestrictionsResponseMock } from './user/user.msw';
 import { getGetApiV1WishlistsResponseMock } from './wishlist/wishlist.msw';
 
 export interface StaticMockEntry {
@@ -36,6 +42,7 @@ export const generatedStaticMockEntries: StaticMockEntry[] = [
   { urlPattern: '/api/v1/admin/settlements/dashboard', getResponseData: getGetApiV1AdminSettlementsDashboardResponseMock },
   { urlPattern: '/api/v1/admin/settlements', getResponseData: getGetApiV1AdminSettlementsResponseMock },
   { urlPattern: '/api/v1/admin/settlements/:settlementId', getResponseData: getGetApiV1AdminSettlementsSettlementIdResponseMock },
+  { urlPattern: '/api/v1/admin/transaction-restrictions', getResponseData: getGetApiV1AdminTransactionRestrictionsResponseMock },
   { urlPattern: '/api/v1/users/me', getResponseData: getGetApiV1UsersMeResponseMock },
   { urlPattern: '/api/v1/users/me/withdrawal-context', getResponseData: getGetApiV1UsersMeWithdrawalContextResponseMock },
   { urlPattern: '/api/v1/users/nickname/availability', getResponseData: getGetApiV1UsersNicknameAvailabilityResponseMock },
@@ -49,9 +56,16 @@ export const generatedStaticMockEntries: StaticMockEntry[] = [
   { urlPattern: '/api/v1/group-buys/progress', getResponseData: getGetApiV1GroupBuysProgressResponseMock },
   { urlPattern: '/api/v1/group-buys/:groupBuyId/share', getResponseData: getGetApiV1GroupBuysGroupBuyIdShareResponseMock },
   { urlPattern: '/api/v1/search/recent', getResponseData: getGetApiV1SearchRecentResponseMock },
+  { urlPattern: '/api/v1/group-buys/:groupBuyId/checkout', getResponseData: getGetApiV1GroupBuysGroupBuyIdCheckoutResponseMock },
+  { urlPattern: '/api/v1/invites/:inviteToken', getResponseData: getGetApiV1InvitesInviteTokenResponseMock },
+  { urlPattern: '/api/v1/group-buys/:groupBuyId/participants', getResponseData: getGetApiV1GroupBuysGroupBuyIdParticipantsResponseMock },
+  { urlPattern: '/api/v1/group-buys/:groupBuyId/dashboard', getResponseData: getGetApiV1GroupBuysGroupBuyIdDashboardResponseMock },
+  { urlPattern: '/api/v1/group-buys/:groupBuyId/waiting', getResponseData: getGetApiV1GroupBuysGroupBuyIdWaitingResponseMock },
+  { urlPattern: '/api/v1/group-buys/:groupBuyId/entry-status', getResponseData: getGetApiV1GroupBuysGroupBuyIdEntryStatusResponseMock },
   { urlPattern: '/api/v1/stores/search', getResponseData: getGetApiV1StoresSearchResponseMock },
   { urlPattern: '/api/v1/group-buy-requests', getResponseData: getGetApiV1GroupBuyRequestsResponseMock },
   { urlPattern: '/api/v1/group-buy-requests/:requestId', getResponseData: getGetApiV1GroupBuyRequestsRequestIdResponseMock },
+  { urlPattern: '/api/v1/home/together', getResponseData: getGetApiV1HomeTogetherResponseMock },
   { urlPattern: '/api/v1/users/me/participations', getResponseData: getGetApiV1UsersMeParticipationsResponseMock },
   { urlPattern: '/api/v1/users/me/participations/in-progress', getResponseData: getGetApiV1UsersMeParticipationsInProgressResponseMock },
   { urlPattern: '/api/v1/users/me/participations/pickup-waiting', getResponseData: getGetApiV1UsersMeParticipationsPickupWaitingResponseMock },
@@ -61,8 +75,15 @@ export const generatedStaticMockEntries: StaticMockEntry[] = [
   { urlPattern: '/api/v1/mypage/refunds', getResponseData: getGetApiV1MypageRefundsResponseMock },
   { urlPattern: '/api/v1/users/me/refunds', getResponseData: getGetApiV1UsersMeRefundsResponseMock },
   { urlPattern: '/api/v1/mypage/group-buy-requests', getResponseData: getGetApiV1MypageGroupBuyRequestsResponseMock },
+  { urlPattern: '/api/v1/users/me/together-buys', getResponseData: getGetApiV1UsersMeTogetherBuysResponseMock },
+  { urlPattern: '/api/v1/users/me/together-buys/summary', getResponseData: getGetApiV1UsersMeTogetherBuysSummaryResponseMock },
+  { urlPattern: '/api/v1/users/me/reports', getResponseData: getGetApiV1UsersMeReportsResponseMock },
+  { urlPattern: '/api/v1/users/me/organizer-refunds', getResponseData: getGetApiV1UsersMeOrganizerRefundsResponseMock },
   { urlPattern: '/api/v1/notifications', getResponseData: getGetApiV1NotificationsResponseMock },
   { urlPattern: '/api/v1/notifications/unread-count', getResponseData: getGetApiV1NotificationsUnreadCountResponseMock },
+  { urlPattern: '/api/v1/users/me/organizer/registration', getResponseData: getGetApiV1UsersMeOrganizerRegistrationResponseMock },
+  { urlPattern: '/api/v1/users/me/organizer/room-opening-policy', getResponseData: getGetApiV1UsersMeOrganizerRoomOpeningPolicyResponseMock },
+  { urlPattern: '/api/v1/organizers/:organizerId/transaction-history', getResponseData: getGetApiV1OrganizersOrganizerIdTransactionHistoryResponseMock },
   { urlPattern: '/api/v1/owner/home/pickup-schedule', getResponseData: getGetApiV1OwnerHomePickupScheduleResponseMock },
   { urlPattern: '/api/v1/owner/group-buys', getResponseData: getGetApiV1OwnerGroupBuysResponseMock },
   { urlPattern: '/api/v1/owner/group-buys/summary', getResponseData: getGetApiV1OwnerGroupBuysSummaryResponseMock },
@@ -77,9 +98,20 @@ export const generatedStaticMockEntries: StaticMockEntry[] = [
   { urlPattern: '/api/v1/owner/group-buy-requests', getResponseData: getGetApiV1OwnerGroupBuyRequestsResponseMock },
   { urlPattern: '/api/v1/owner/group-buy-requests/:requestId', getResponseData: getGetApiV1OwnerGroupBuyRequestsRequestIdResponseMock },
   { urlPattern: '/api/v1/owner/reservations', getResponseData: getGetApiV1OwnerReservationsResponseMock },
-  { urlPattern: '/api/v1/group-buys/:groupBuyId/checkout', getResponseData: getGetApiV1GroupBuysGroupBuyIdCheckoutResponseMock },
   { urlPattern: '/api/v1/participations/:participationId/pickup', getResponseData: getGetApiV1ParticipationsParticipationIdPickupResponseMock },
   { urlPattern: '/api/v1/participations/:participationId/qr', getResponseData: getGetApiV1ParticipationsParticipationIdQrResponseMock },
   { urlPattern: '/api/v1/pickups/me/nearest-qr', getResponseData: getGetApiV1PickupsMeNearestQrResponseMock },
+  { urlPattern: '/api/v1/group-buys/:groupBuyId/pickup', getResponseData: getGetApiV1GroupBuysGroupBuyIdPickupResponseMock },
+  { urlPattern: '/api/v1/group-buys/:groupBuyId/pickup/qr', getResponseData: getGetApiV1GroupBuysGroupBuyIdPickupQrResponseMock },
+  { urlPattern: '/api/v1/pickups/me/today', getResponseData: getGetApiV1PickupsMeTodayResponseMock },
+  { urlPattern: '/api/v1/users/me/shake-qr-setting', getResponseData: getGetApiV1UsersMeShakeQrSettingResponseMock },
+  { urlPattern: '/api/v1/products', getResponseData: getGetApiV1ProductsResponseMock },
+  { urlPattern: '/api/v1/products/:productId', getResponseData: getGetApiV1ProductsProductIdResponseMock },
+  { urlPattern: '/api/v1/products/:productId/share', getResponseData: getGetApiV1ProductsProductIdShareResponseMock },
+  { urlPattern: '/api/v1/cs-tickets/report-guidance', getResponseData: getGetApiV1CsTicketsReportGuidanceResponseMock },
+  { urlPattern: '/api/v1/group-buys/:groupBuyId/settlement', getResponseData: getGetApiV1GroupBuysGroupBuyIdSettlementResponseMock },
+  { urlPattern: '/api/v1/stores/:storeId/pickup-availability', getResponseData: getGetApiV1StoresStoreIdPickupAvailabilityResponseMock },
+  { urlPattern: '/api/v1/stores/:storeId/pickup-policy', getResponseData: getGetApiV1StoresStoreIdPickupPolicyResponseMock },
+  { urlPattern: '/api/v1/users/me/transaction-restrictions', getResponseData: getGetApiV1UsersMeTransactionRestrictionsResponseMock },
   { urlPattern: '/api/v1/wishlists', getResponseData: getGetApiV1WishlistsResponseMock },
 ];

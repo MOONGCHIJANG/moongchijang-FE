@@ -424,12 +424,17 @@ export const PostApiV1OwnerSettlementsRefundRequestsParticipationIdReviewSubmiss
  * 사장님이 본인 매장 기준으로 제출한 공구 개설 요청 목록을 조회한다.
  * @summary 사장님 공구 개설 요청 목록 조회
  */
-export const getApiV1OwnerGroupBuyRequestsQueryPageDefault = 0;
+export const getApiV1OwnerGroupBuyRequestsQueryPageDefault = 1;
+
 export const getApiV1OwnerGroupBuyRequestsQuerySizeDefault = 20;
 export const getApiV1OwnerGroupBuyRequestsQuerySizeMax = 100;
 
 export const GetApiV1OwnerGroupBuyRequestsQueryParams = zod.object({
-  page: zod.number().default(getApiV1OwnerGroupBuyRequestsQueryPageDefault),
+  page: zod
+    .number()
+    .min(1)
+    .default(getApiV1OwnerGroupBuyRequestsQueryPageDefault)
+    .describe('페이지 번호 (1부터 시작)'),
   size: zod
     .number()
     .max(getApiV1OwnerGroupBuyRequestsQuerySizeMax)
@@ -569,7 +574,8 @@ export const GetApiV1OwnerGroupBuyRequestsRequestIdResponse = zod.object({
  * @summary 픽업 예약자 목록 조회
  */
 export const getApiV1OwnerReservationsQueryStatusDefault = `ALL`;
-export const getApiV1OwnerReservationsQueryPageDefault = 0;
+export const getApiV1OwnerReservationsQueryPageDefault = 1;
+
 export const getApiV1OwnerReservationsQuerySizeDefault = 20;
 export const getApiV1OwnerReservationsQuerySizeMax = 100;
 
@@ -577,7 +583,11 @@ export const GetApiV1OwnerReservationsQueryParams = zod.object({
   status: zod
     .enum(['ALL', 'WAITING', 'COMPLETED'])
     .default(getApiV1OwnerReservationsQueryStatusDefault),
-  page: zod.number().default(getApiV1OwnerReservationsQueryPageDefault),
+  page: zod
+    .number()
+    .min(1)
+    .default(getApiV1OwnerReservationsQueryPageDefault)
+    .describe('페이지 번호 (1부터 시작)'),
   size: zod
     .number()
     .max(getApiV1OwnerReservationsQuerySizeMax)

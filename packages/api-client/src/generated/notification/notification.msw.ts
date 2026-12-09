@@ -15,8 +15,11 @@ import type {
 } from 'msw';
 
 import {
+  NotificationActionType,
   NotificationDeeplinkType,
+  NotificationScenario,
   NotificationSection,
+  NotificationTab,
   NotificationTriggerType,
   NotificationType
 } from '../api.schemas';
@@ -27,9 +30,11 @@ import type {
 } from '../api.schemas';
 
 
-export const getGetApiV1NotificationsResponseMock = (overrideResponse: Partial<Extract<ApiResponseNotificationListResponse, object>> = {}): ApiResponseNotificationListResponse => ({success: faker.datatype.boolean(), data: {items: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), type: faker.helpers.arrayElement(Object.values(NotificationType)), title: faker.string.alpha({length: {min: 10, max: 20}}), body: faker.string.alpha({length: {min: 10, max: 20}}), isRead: faker.datatype.boolean(), occurredAt: faker.date.past().toISOString().slice(0, 19) + 'Z', targetId: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.number.int(), null]), undefined]), deeplinkType: faker.helpers.arrayElement(Object.values(NotificationDeeplinkType)), triggerType: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(NotificationTriggerType)), null]), deeplinkParams: {
+export const getGetApiV1NotificationsResponseMock = (overrideResponse: Partial<Extract<ApiResponseNotificationListResponse, object>> = {}): ApiResponseNotificationListResponse => ({success: faker.datatype.boolean(), data: {items: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.number.int(), type: faker.helpers.arrayElement(Object.values(NotificationType)), tab: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(NotificationTab)), null]), undefined]), scenario: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(NotificationScenario)), null]), undefined]), title: faker.string.alpha({length: {min: 10, max: 20}}), body: faker.string.alpha({length: {min: 10, max: 20}}), isRead: faker.datatype.boolean(), occurredAt: faker.date.past().toISOString().slice(0, 19) + 'Z', targetId: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.number.int(), null]), undefined]), deeplinkType: faker.helpers.arrayElement(Object.values(NotificationDeeplinkType)), triggerType: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(NotificationTriggerType)), null]), deeplinkParams: {
         [faker.string.alphanumeric(5)]: faker.string.alpha({length: {min: 10, max: 20}})
-      }, section: faker.helpers.arrayElement(Object.values(NotificationSection))})), nextCursor: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), hasNext: faker.datatype.boolean()}, error: {}, ...overrideResponse})
+      }, action: faker.helpers.arrayElement([{...{type: faker.helpers.arrayElement(Object.values(NotificationActionType)), label: faker.helpers.arrayElement(['방 보기','초대하기','결제하기','송금하기','QR 열기','받았어요'] as const), deeplinkType: faker.helpers.arrayElement(Object.values(NotificationDeeplinkType)), deeplinkParams: {
+        [faker.string.alphanumeric(5)]: faker.string.alpha({length: {min: 10, max: 20}})
+      }},}, null]), section: faker.helpers.arrayElement(Object.values(NotificationSection))})), nextCursor: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), hasNext: faker.datatype.boolean()}, error: {}, ...overrideResponse})
 
 export const getGetApiV1NotificationsUnreadCountResponseMock = (overrideResponse: Partial<Extract<ApiResponseNotificationUnreadCountResponse, object>> = {}): ApiResponseNotificationUnreadCountResponse => ({success: faker.datatype.boolean(), data: {count: faker.number.int()}, error: {}, ...overrideResponse})
 

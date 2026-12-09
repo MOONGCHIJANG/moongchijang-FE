@@ -21,9 +21,11 @@ export const GetApiV1NotificationsQueryParams = zod.object({
   category: zod
     .enum([
       'ALL',
+      'TOGETHER',
+      'SETTLEMENT',
+      'PICKUP',
       'WISH',
       'APPLY',
-      'PICKUP',
       'REQUEST',
       'TODAY_PICKUP',
       'REMINDER',
@@ -32,7 +34,7 @@ export const GetApiV1NotificationsQueryParams = zod.object({
     ])
     .default(getApiV1NotificationsQueryCategoryDefault)
     .describe(
-      '알림 카테고리 필터\n- 소비자 역할: `ALL`, `WISH`, `APPLY`, `PICKUP`, `REQUEST`\n- 사장님 역할: `ALL`, `TODAY_PICKUP`, `REMINDER`, `CONFIRMED`, `CANCELLED`\n',
+      '역할별 알림 탭 필터. 지정하지 않으면 전체 알림을 조회한다.\n- `TOGETHER`: 함께 사기 방 참여·결제·정산 관련 알림\n- `SETTLEMENT`: 송금 요청·확인·정산 리마인드 관련 알림\n- `PICKUP`: 픽업 일정·QR·수령 확인 관련 알림\n- `WISH`: 찜 상품 마감·달성 관련 알림\n- 사장님 역할은 기존 `TODAY_PICKUP`, `REMINDER`, `CONFIRMED`, `CANCELLED` 필터를 사용한다.\n',
     ),
   cursor: zod
     .string()
@@ -53,6 +55,36 @@ export const GetApiV1NotificationsResponse = zod.object({
       zod.object({
         id: zod.number(),
         type: zod.enum(['PICKUP', 'WISH', 'APPLY', 'REQUEST']),
+        tab: zod
+          .enum(['TOGETHER', 'SETTLEMENT', 'PICKUP', 'WISH'])
+          .nullish()
+          .describe('소비자 알림 탭 분류. 사장님 알림은 null'),
+        scenario: zod
+          .enum([
+            'NEW_PARTICIPANT',
+            'MINIMUM_QUANTITY_REACHED',
+            'MAXIMUM_QUANTITY_REACHED',
+            'BELOW_MINIMUM_AFTER_CANCELLATION',
+            'PAYMENT_DEADLINE_DAY_BEFORE',
+            'PAYMENT_DEADLINE_SAME_DAY',
+            'ROOM_AUTO_CLOSED',
+            'ORGANIZER_PAYMENT_COMPLETED',
+            'ROOM_LOCKED',
+            'TRANSFER_CONFIRMED',
+            'SETTLEMENT_REQUEST_REMINDER',
+            'PICKUP_SCHEDULE_CHANGED',
+            'PICKUP_DAY_BEFORE',
+            'PICKUP_SAME_DAY',
+            'RECEIVE_GUIDE',
+            'STORE_REQUEST_RESULT',
+            'WISH_DEADLINE_MINUS_3_DAYS',
+            'WISH_DEADLINE_MINUS_1_DAY',
+            'WISH_TARGET_ACHIEVED',
+          ])
+          .nullish()
+          .describe(
+            '기능명세서 기준 소비자 알림 발생 시나리오. 사장님 알림은 `scenario`을 사용하지 않는다.\n`WISH_DEADLINE_MINUS_3_DAYS`, `WISH_DEADLINE_MINUS_1_DAY`는 동일 이름의 WISH 트리거와 매핑된다.\n`WISH_TARGET_ACHIEVED`는 `WISH_TARGET_ACHIEVED_IMMEDIATE` 트리거와 매핑된다.\n',
+          ),
         title: zod.string(),
         body: zod.string().describe('알림 본문 요약'),
         isRead: zod.boolean(),
@@ -103,6 +135,40 @@ export const GetApiV1NotificationsResponse = zod.object({
           .describe(
             '딥링크 파라미터. PICKUP_GUIDE는 participationId, GROUPBUY_DETAIL\/MY_APPLYING은 groupBuyId, REQUEST_STATUS는 requestId를 사용합니다.',
           ),
+        action: zod
+          .object({
+            type: zod
+              .enum([
+                'VIEW_ROOM',
+                'INVITE',
+                'PAY',
+                'TRANSFER',
+                'OPEN_QR',
+                'CONFIRM_RECEIPT',
+              ])
+              .describe('알림 카드에서 바로 실행할 수 있는 인라인 액션'),
+            label: zod
+              .enum([
+                '방 보기',
+                '초대하기',
+                '결제하기',
+                '송금하기',
+                'QR 열기',
+                '받았어요',
+              ])
+              .describe('버튼 노출 문구'),
+            deeplinkType: zod.enum([
+              'PICKUP_GUIDE',
+              'GROUPBUY_DETAIL',
+              'MY_APPLYING',
+              'REQUEST_STATUS',
+            ]),
+            deeplinkParams: zod
+              .record(zod.string(), zod.string())
+              .describe('액션 실행 대상 식별자'),
+          })
+          .nullish()
+          .describe('인라인 액션이 없는 알림은 null'),
         section: zod.enum(['TODAY', 'YESTERDAY', 'OLDER']),
       }),
     ),

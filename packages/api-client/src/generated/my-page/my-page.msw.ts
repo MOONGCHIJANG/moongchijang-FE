@@ -14,13 +14,24 @@ import type {
   RequestHandlerOptions
 } from 'msw';
 
+import {
+  TogetherBuyConfirmationStatus,
+  TogetherBuyMyPageSegment,
+  TogetherBuyReportStatus,
+  TogetherBuyReportType,
+  TogetherBuyRoomStatus
+} from '../api.schemas';
 import type {
   ApiResponseInProgressParticipationPage,
   ApiResponseMypageGroupBuyRequestList,
   ApiResponseMypageParticipationList,
+  ApiResponseOrganizerRefundPage,
   ApiResponsePickupWaitingParticipationPage,
   ApiResponseRefundList,
-  ApiResponseTabCounts
+  ApiResponseTabCounts,
+  ApiResponseTogetherBuyMyPage,
+  ApiResponseTogetherBuyMyPageSummary,
+  ApiResponseTogetherBuyReportPage
 } from '../api.schemas';
 
 
@@ -30,7 +41,7 @@ export const getGetApiV1UsersMeParticipationsInProgressResponseMock = (overrideR
 
 export const getGetApiV1UsersMeParticipationsPickupWaitingResponseMock = (overrideResponse: Partial<Extract<ApiResponsePickupWaitingParticipationPage, object>> = {}): ApiResponsePickupWaitingParticipationPage => ({success: faker.datatype.boolean(), data: {content: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({participationId: faker.number.int(), groupBuyId: faker.number.int(), productName: faker.string.alpha({length: {min: 10, max: 20}}), storeName: faker.string.alpha({length: {min: 10, max: 20}}), pickupAt: faker.date.past().toISOString().slice(0, 19) + 'Z', paidAmount: faker.number.int(), quantity: faker.number.int(), isClosed: faker.datatype.boolean(), participatedAt: faker.date.past().toISOString().slice(0, 19) + 'Z'})), totalElements: faker.number.int(), totalPages: faker.number.int()}, error: {}, ...overrideResponse})
 
-export const getGetApiV1UsersMeGroupBuyRequestsResponseMock = (overrideResponse: Partial<Extract<ApiResponseMypageGroupBuyRequestList, object>> = {}): ApiResponseMypageGroupBuyRequestList => ({success: faker.datatype.boolean(), data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({productName: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(['SUBMITTED','IN_REVIEW','IN_CONTACT','OPENED','REJECTED'] as const), storeName: faker.string.alpha({length: {min: 10, max: 20}}), desiredPickupDate: faker.date.past().toISOString().slice(0, 10), desiredQuantity: faker.number.int(), requestId: faker.number.int()})), error: {}, ...overrideResponse})
+export const getGetApiV1UsersMeGroupBuyRequestsResponseMock = (overrideResponse: Partial<Extract<ApiResponseMypageGroupBuyRequestList, object>> = {}): ApiResponseMypageGroupBuyRequestList => ({success: faker.datatype.boolean(), data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({productName: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(['REQUEST_RECEIVED','IN_REVIEW','STORE_CONFIRMING','COMPLETED','UNAVAILABLE'] as const), storeName: faker.string.alpha({length: {min: 10, max: 20}}), requestId: faker.number.int()})), error: {}, ...overrideResponse})
 
 export const getGetApiV1UsersMeTabsCountsResponseMock = (overrideResponse: Partial<Extract<ApiResponseTabCounts, object>> = {}): ApiResponseTabCounts => ({success: faker.datatype.boolean(), data: {inProgressCount: faker.number.int(), pickupWaitingCount: faker.number.int(), pickupCompletedCount: faker.number.int(), cancelledOrRefundedCount: faker.number.int(), requestCount: faker.number.int()}, error: {}, ...overrideResponse})
 
@@ -40,7 +51,15 @@ export const getGetApiV1MypageRefundsResponseMock = (overrideResponse: Partial<E
 
 export const getGetApiV1UsersMeRefundsResponseMock = (overrideResponse: Partial<Extract<ApiResponseRefundList, object>> = {}): ApiResponseRefundList => ({success: faker.datatype.boolean(), data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({participationId: faker.number.int(), thumbnailUrl: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), null]), productName: faker.string.alpha({length: {min: 10, max: 20}}), storeName: faker.string.alpha({length: {min: 10, max: 20}}), pickupDate: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]), null]), pickupTimeStart: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), null]), pickupTimeEnd: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), null]), paymentAmount: faker.number.int(), quantity: faker.number.int(), refundStatus: faker.helpers.arrayElement(['PENDING','COMPLETED'] as const), cancelReason: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.helpers.arrayElement(['TIME_UNAVAILABLE','NO_LONGER_WANTED','PREFER_DIRECT_VISIT','BOUGHT_ELSEWHERE','OTHER'] as const), null]), null]), cancelReasonDetail: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), paidAt: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), null]), paymentMethod: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), null]), refundedAt: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), undefined])})), error: {}, ...overrideResponse})
 
-export const getGetApiV1MypageGroupBuyRequestsResponseMock = (overrideResponse: Partial<Extract<ApiResponseMypageGroupBuyRequestList, object>> = {}): ApiResponseMypageGroupBuyRequestList => ({success: faker.datatype.boolean(), data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({productName: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(['SUBMITTED','IN_REVIEW','IN_CONTACT','OPENED','REJECTED'] as const), storeName: faker.string.alpha({length: {min: 10, max: 20}}), desiredPickupDate: faker.date.past().toISOString().slice(0, 10), desiredQuantity: faker.number.int(), requestId: faker.number.int()})), error: {}, ...overrideResponse})
+export const getGetApiV1MypageGroupBuyRequestsResponseMock = (overrideResponse: Partial<Extract<ApiResponseMypageGroupBuyRequestList, object>> = {}): ApiResponseMypageGroupBuyRequestList => ({success: faker.datatype.boolean(), data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({productName: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(['REQUEST_RECEIVED','IN_REVIEW','STORE_CONFIRMING','COMPLETED','UNAVAILABLE'] as const), storeName: faker.string.alpha({length: {min: 10, max: 20}}), requestId: faker.number.int()})), error: {}, ...overrideResponse})
+
+export const getGetApiV1UsersMeTogetherBuysResponseMock = (overrideResponse: Partial<Extract<ApiResponseTogetherBuyMyPage, object>> = {}): ApiResponseTogetherBuyMyPage => ({success: faker.datatype.boolean(), data: {segment: faker.helpers.arrayElement(Object.values(TogetherBuyMyPageSegment)), content: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({groupBuyId: faker.number.int(), productName: faker.string.alpha({length: {min: 10, max: 20}}), productImageUrl: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), storeName: faker.string.alpha({length: {min: 10, max: 20}}), pickup: {date: faker.date.past().toISOString().slice(0, 10), slotStart: faker.string.alpha({length: {min: 10, max: 20}}), slotEnd: faker.string.alpha({length: {min: 10, max: 20}}), address: faker.string.alpha({length: {min: 10, max: 20}}), mapUrl: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), phoneNumber: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined])}, myQuantity: faker.number.int({min: 1}), myAmount: faker.number.int({min: 0}), roomStatus: faker.helpers.arrayElement(Object.values(TogetherBuyRoomStatus)), confirmationStatus: faker.helpers.arrayElement(Object.values(TogetherBuyConfirmationStatus)), nextAction: faker.helpers.arrayElement(['NONE','JOIN_ROOM','CONFIRM_PARTICIPATION','PAY_AS_ORGANIZER','REGISTER_SETTLEMENT_ACCOUNT','TRANSFER_TO_ORGANIZER','CHECK_TRANSFER','VIEW_PICKUP_GUIDE','SHOW_PICKUP_QR','MARK_RECEIVED'] as const), nextActionDueAt: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), undefined])})), page: faker.number.int({min: 0}), size: faker.number.int({min: 1}), totalPages: faker.number.int({min: 0}), totalElements: faker.number.int({min: 0}), hasNext: faker.datatype.boolean()}, error: {}, ...overrideResponse})
+
+export const getGetApiV1UsersMeTogetherBuysSummaryResponseMock = (overrideResponse: Partial<Extract<ApiResponseTogetherBuyMyPageSummary, object>> = {}): ApiResponseTogetherBuyMyPageSummary => ({success: faker.datatype.boolean(), data: {inProgressCount: faker.number.int({min: 0}), pickupCount: faker.number.int({min: 0}), completedOrCancelledCount: faker.number.int({min: 0})}, error: {}, ...overrideResponse})
+
+export const getGetApiV1UsersMeReportsResponseMock = (overrideResponse: Partial<Extract<ApiResponseTogetherBuyReportPage, object>> = {}): ApiResponseTogetherBuyReportPage => ({success: faker.datatype.boolean(), data: {content: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({ticketId: faker.number.int(), ticketNumber: faker.string.alpha({length: {min: 10, max: 20}}), groupBuyId: faker.number.int(), type: faker.helpers.arrayElement(Object.values(TogetherBuyReportType)), status: faker.helpers.arrayElement(Object.values(TogetherBuyReportStatus)), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z'})), page: faker.number.int(), size: faker.number.int(), totalPages: faker.number.int(), totalElements: faker.number.int(), hasNext: faker.datatype.boolean()}, error: {}, ...overrideResponse})
+
+export const getGetApiV1UsersMeOrganizerRefundsResponseMock = (overrideResponse: Partial<Extract<ApiResponseOrganizerRefundPage, object>> = {}): ApiResponseOrganizerRefundPage => ({success: faker.datatype.boolean(), data: {content: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({refundId: faker.number.int(), groupBuyId: faker.number.int(), productName: faker.string.alpha({length: {min: 10, max: 20}}), storeName: faker.string.alpha({length: {min: 10, max: 20}}), amount: faker.number.int({min: 0}), status: faker.helpers.arrayElement(['REQUESTED','APPROVED','COMPLETED','REJECTED'] as const), requestedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', completedAt: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), undefined])})), page: faker.number.int(), size: faker.number.int(), totalPages: faker.number.int(), totalElements: faker.number.int(), hasNext: faker.datatype.boolean()}, error: {}, ...overrideResponse})
 
 
 export const getGetApiV1UsersMeParticipationsMockHandler = (overrideResponse?: ApiResponseMypageParticipationList | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ApiResponseMypageParticipationList> | ApiResponseMypageParticipationList), options?: RequestHandlerOptions) => {
@@ -150,6 +169,54 @@ export const getGetApiV1MypageGroupBuyRequestsMockHandler = (overrideResponse?: 
       })
   }, options)
 }
+
+export const getGetApiV1UsersMeTogetherBuysMockHandler = (overrideResponse?: ApiResponseTogetherBuyMyPage | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ApiResponseTogetherBuyMyPage> | ApiResponseTogetherBuyMyPage), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/users/me/together-buys', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetApiV1UsersMeTogetherBuysResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getGetApiV1UsersMeTogetherBuysSummaryMockHandler = (overrideResponse?: ApiResponseTogetherBuyMyPageSummary | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ApiResponseTogetherBuyMyPageSummary> | ApiResponseTogetherBuyMyPageSummary), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/users/me/together-buys/summary', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetApiV1UsersMeTogetherBuysSummaryResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getGetApiV1UsersMeReportsMockHandler = (overrideResponse?: ApiResponseTogetherBuyReportPage | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ApiResponseTogetherBuyReportPage> | ApiResponseTogetherBuyReportPage), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/users/me/reports', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetApiV1UsersMeReportsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getGetApiV1UsersMeOrganizerRefundsMockHandler = (overrideResponse?: ApiResponseOrganizerRefundPage | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ApiResponseOrganizerRefundPage> | ApiResponseOrganizerRefundPage), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/users/me/organizer-refunds', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetApiV1UsersMeOrganizerRefundsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
 export const getMyPageMock = () => [
   getGetApiV1UsersMeParticipationsMockHandler(),
   getGetApiV1UsersMeParticipationsInProgressMockHandler(),
@@ -159,5 +226,9 @@ export const getMyPageMock = () => [
   getGetApiV1MypageSummaryMockHandler(),
   getGetApiV1MypageRefundsMockHandler(),
   getGetApiV1UsersMeRefundsMockHandler(),
-  getGetApiV1MypageGroupBuyRequestsMockHandler()
+  getGetApiV1MypageGroupBuyRequestsMockHandler(),
+  getGetApiV1UsersMeTogetherBuysMockHandler(),
+  getGetApiV1UsersMeTogetherBuysSummaryMockHandler(),
+  getGetApiV1UsersMeReportsMockHandler(),
+  getGetApiV1UsersMeOrganizerRefundsMockHandler()
 ]

@@ -251,6 +251,7 @@ export const PatchApiV1UsersMeRoleResponse = zod.object({
 
 /**
  * 소비자/사장님 탈퇴 가능 상태와 권장 탈퇴 화면 정보를 조회한다.
+v2 소비자는 총대 또는 참여자로서 진행 중인 함께 사기 방, 결제 완료 후 픽업 전 방, 미정산 송금이 하나라도 있으면 탈퇴할 수 없다.
 이 응답은 진입/라우팅 가이드 용도이며, 실제 탈퇴 실행 시점에는 최종 검증이 다시 수행된다.
 
  * @summary 탈퇴 진입 컨텍스트 조회
@@ -266,10 +267,30 @@ export const GetApiV1UsersMeWithdrawalContextResponse = zod.object({
       hasPendingPickup: zod.boolean().describe('수령 예정 공구 존재 여부'),
       hasActiveParticipation: zod
         .boolean()
-        .describe('참여 중 공구(PAID_WAITING_GOAL) 존재 여부'),
+        .describe('모집·확약·결제·정산 중인 v2 함께 사기 방 존재 여부'),
+      hasUnsettledTransfer: zod
+        .boolean()
+        .describe('본인이 총대이거나 참여자인 미정산 송금 존재 여부'),
       blockingReason: zod
-        .enum(['NONE', 'PENDING_PICKUP'])
+        .enum([
+          'NONE',
+          'ACTIVE_TOGETHER_BUY',
+          'PENDING_PICKUP',
+          'UNSETTLED_TRANSFER',
+        ])
         .describe('소비자 탈퇴 차단 사유'),
+      blockingReasons: zod
+        .array(
+          zod
+            .enum([
+              'NONE',
+              'ACTIVE_TOGETHER_BUY',
+              'PENDING_PICKUP',
+              'UNSETTLED_TRANSFER',
+            ])
+            .describe('소비자 탈퇴 차단 사유'),
+        )
+        .describe('동시에 존재하는 탈퇴 차단 사유 전체'),
     }),
     seller: zod.object({
       canProceed: zod.boolean().describe('사장님 탈퇴 진행 가능 여부'),
